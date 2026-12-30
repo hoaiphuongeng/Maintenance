@@ -159,8 +159,8 @@ export function LoginView() {
                 Mã lỗi: {error.code} · Project: {FIREBASE_CONSOLE_INFO.projectId}
               </p>
               {error.showDomain && currentHost && (
-                <div className="flex items-center justify-between gap-2 bg-white border border-red-200 rounded px-2.5 py-1.5">
-                  <span className="font-mono text-[11px] text-slate-800 truncate">
+                <div className="flex items-center justify-between gap-2 bg-white border border-red-200 rounded px-2.5 py-2">
+                  <span className="font-mono text-[11px] text-slate-800 break-all select-all">
                     {currentHost}
                   </span>
                   <button
@@ -192,6 +192,17 @@ export function LoginView() {
                   Mở Authorized domains
                   <ExternalLink className="w-3 h-3" />
                 </a>
+                {typeof window !== 'undefined' && (
+                  <a
+                    href={window.location.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-medium text-slate-700 hover:underline"
+                  >
+                    Mở tab mới
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
               </div>
             </div>
           )}
