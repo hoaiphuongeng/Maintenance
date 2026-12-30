@@ -1,26 +1,91 @@
 import { useState } from 'react';
-import { CalendarClock, FileSpreadsheet, ShieldCheck, TrendingUp } from 'lucide-react';
+import { CalendarClock, Check, Copy, ExternalLink, FileSpreadsheet, ShieldCheck, TrendingUp } from 'lucide-react';
 import { signInWithPopup } from 'firebase/auth';
-import { auth, googleProvider } from '../firebase';
+import { auth, FIREBASE_CONSOLE_INFO, googleProvider } from '../firebase';
+
+interface LoginErrorState {
+  code: string;
+  title: string;
+  hint: string;
+  showDomain?: boolean;
+}
 
 export function LoginView() {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<LoginErrorState | null>(null);
+  const [copiedDomain, setCopiedDomain] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
 
+  const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
+  const authSettingsUrl = `https://console.firebase.google.com/project/${FIREBASE_CONSOLE_INFO.projectId}/authentication/settings`;
+  const authProvidersUrl = `https://console.firebase.google.com/project/${FIREBASE_CONSOLE_INFO.projectId}/authentication/providers`;
+
+  const copyHostname = async () => {
+    try {
+      await navigator.clipboard.writeText(currentHost);
+      setCopiedDomain(true);
+      setTimeout(() => setCopiedDomain(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   const handleGoogleLogin = async () => {
-    setError('');
+    setError(null);
     setLoading(true);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes('popup-closed-by-user')) {
-        setError('Cửa sổ đăng nhập đã bị đóng trước khi hoàn tất.');
-      } else if (msg.includes('unauthorized-domain')) {
-        setError('Tên miền hiện tại chưa được thêm vào Authorized domains trong Firebase Console.');
+
+      if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        setError({
+          code: 'auth/unauthorized-domain',
+          title: 'Tên miền hiện tại chưa được cấp phép đăng nhập Google.',
+          hint: 'Hãy thêm tên miền bên dưới vào Authentication → Settings → Authorized domains trên Firebase Console.',
+          showDomain: true,
+        });
+      } else if (code === 'auth/operation-not-allowed' || msg.includes('operation-not-allowed')) {
+        setError({
+          code: 'auth/operation-not-allowed',
+          title: 'Chưa bật đăng nhập Google trong Firebase Console.',
+          hint: 'Vào Authentication → Sign-in method → Chọn Google → Bật (Enable) và nhấn Save.',
+        });
+      } else if (code === 'auth/configuration-not-found' || msg.includes('configuration-not-found')) {
+        setError({
+          code: 'auth/configuration-not-found',
+          title: 'Dịch vụ Firebase Authentication chưa được khởi tạo.',
+          hint: 'Mở Firebase Console → Authentication → Nhấn "Get started", sau đó bật Google.',
+        });
+      } else if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+        setError({
+          code: 'auth/popup-blocked',
+          title: 'Trình duyệt đã chặn cửa sổ bật lên (popup) đăng nhập.',
+          hint: 'Vui lòng cho phép popup cho trang web này hoặc mở ứng dụng ở tab mới.',
+        });
+      } else if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
+        setError({
+          code: 'auth/popup-closed-by-user',
+          title: 'Cửa sổ đăng nhập đã bị đóng trước khi hoàn tất.',
+          hint: 'Vui lòng nhấn lại nút "Đăng nhập với Google" và giữ cửa sổ mở đến khi chọn xong tài khoản.',
+        });
+      } else if (code === 'auth/invalid-api-key' || msg.includes('invalid-api-key')) {
+        setError({
+          code: 'auth/invalid-api-key',
+          title: 'API Key Firebase không hợp lệ hoặc bị giới hạn.',
+          hint: 'Kiểm tra lại cấu hình apiKey của dự án trong Firebase Console.',
+        });
       } else {
-        setError('Không thể đăng nhập lúc này. Vui lòng thử lại.');
+        setError({
+          code: code || 'auth/unknown',
+          title: 'Không thể đăng nhập bằng Google lúc này.',
+          hint: msg,
+          showDomain: true,
+        });
       }
     } finally {
       setLoading(false);
@@ -87,9 +152,48 @@ export function LoginView() {
           </button>
 
           {error && (
-            <p className="mt-4 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5">
-              {error}
-            </p>
+            <div className="mt-4 text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg p-3.5 space-y-2">
+              <p className="font-semibold">{error.title}</p>
+              <p className="text-red-700 leading-relaxed">{error.hint}</p>
+              <p className="font-mono text-[11px] text-red-600/90">
+                Mã lỗi: {error.code} · Project: {FIREBASE_CONSOLE_INFO.projectId}
+              </p>
+              {error.showDomain && currentHost && (
+                <div className="flex items-center justify-between gap-2 bg-white border border-red-200 rounded px-2.5 py-1.5">
+                  <span className="font-mono text-[11px] text-slate-800 truncate">
+                    {currentHost}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={copyHostname}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F766E] hover:text-[#115E59] whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {copiedDomain ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    {copiedDomain ? 'Đã chép' : 'Chép domain'}
+                  </button>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <a
+                  href={authProvidersUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-[#0F766E] hover:underline"
+                >
+                  Bật Google Sign-in
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+                <a
+                  href={authSettingsUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-[#0F766E] hover:underline"
+                >
+                  Mở Authorized domains
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
           )}
 
           <div className="mt-10 pt-8 border-t border-slate-200 space-y-4">
