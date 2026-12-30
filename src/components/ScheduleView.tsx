@@ -1,0 +1,874 @@
+import { useMemo, useState } from 'react';
+import {
+  Calendar as CalendarIcon,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Edit3,
+  List,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import type {
+  Equipment,
+  EquipmentCategory,
+  MaintenanceTask,
+  TaskStatus,
+  TaskType,
+} from '../types';
+import {
+  CATEGORY_LABELS,
+  CATEGORY_OPTIONS,
+  TASK_STATUS_LABELS,
+  TASK_TYPE_LABELS,
+} from '../types';
+import { daysUntil, formatDateVN, formatVND, todayISO } from '../utils/format';
+import { Modal } from './Modal';
+import { TaskStatusText } from './StatusText';
+
+interface ScheduleViewProps {
+  equipment: Equipment[];
+  tasks: MaintenanceTask[];
+  onSaveTask: (
+    data: Omit<MaintenanceTask, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+    existingId?: string
+  ) => Promise<void>;
+  onCompleteTask: (
+    task: MaintenanceTask,
+    payload: {
+      completedDate: string;
+      actualCost: number;
+      notes: string;
+      logCost: boolean;
+      vendor: string;
+    }
+  ) => Promise<void>;
+  onDeleteTask: (task: MaintenanceTask) => Promise<void>;
+  preselectedEquipment: Equipment | null;
+  onClearPreselected: () => void;
+  externalCreateTrigger: number;
+}
+
+const EMPTY_TASK = {
+  equipmentId: '',
+  equipmentCode: '',
+  equipmentName: '',
+  title: '',
+  type: 'preventive' as TaskType,
+  category: 'HVAC' as EquipmentCategory,
+  location: '',
+  scheduledDate: todayISO(),
+  completedDate: '',
+  assignee: '',
+  status: 'pending' as TaskStatus,
+  estimatedCost: 0,
+  actualCost: 0,
+  notes: '',
+};
+
+const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+export function ScheduleView({
+  equipment,
+  tasks,
+  onSaveTask,
+  onCompleteTask,
+  onDeleteTask,
+  preselectedEquipment,
+  onClearPreselected,
+  externalCreateTrigger,
+}: ScheduleViewProps) {
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [filterType, setFilterType] = useState<string>('all');
+  const [monthCursor, setMonthCursor] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<MaintenanceTask | null>(null);
+  const [form, setForm] = useState(EMPTY_TASK);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const [completingTask, setCompletingTask] = useState<MaintenanceTask | null>(null);
+  const [completeDate, setCompleteDate] = useState(todayISO());
+  const [completeCost, setCompleteCost] = useState(0);
+  const [completeVendor, setCompleteVendor] = useState('');
+  const [completeNotes, setCompleteNotes] = useState('');
+  const [logCostRecord, setLogCostRecord] = useState(true);
+
+  const [lastTrigger, setLastTrigger] = useState(externalCreateTrigger);
+
+  if (preselectedEquipment) {
+    setEditing(null);
+    setForm({
+      ...EMPTY_TASK,
+      equipmentId: preselectedEquipment.id,
+      equipmentCode: preselectedEquipment.code,
+      equipmentName: preselectedEquipment.name,
+      category: preselectedEquipment.category,
+      location: preselectedEquipment.location,
+      scheduledDate: preselectedEquipment.nextMaintenanceDate || todayISO(),
+      title: `Bảo dưỡng định kỳ ${preselectedEquipment.name}`,
+    });
+    setFormError('');
+    setModalOpen(true);
+    onClearPreselected();
+  } else if (externalCreateTrigger !== lastTrigger) {
+    setLastTrigger(externalCreateTrigger);
+    setEditing(null);
+    setForm({ ...EMPTY_TASK });
+    setFormError('');
+    setModalOpen(true);
+  }
+
+  const filtered = useMemo(() => {
+    return tasks
+      .filter((t) => {
+        if (filterStatus === 'overdue') {
+          const d = daysUntil(t.scheduledDate);
+          return t.status !== 'completed' && d !== null && d < 0;
+        }
+        if (filterStatus !== 'all' && t.status !== filterStatus) return false;
+        if (filterType !== 'all' && t.type !== filterType) return false;
+        return true;
+      })
+      .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
+  }, [tasks, filterStatus, filterType]);
+
+  const calendarDays = useMemo(() => {
+    const year = monthCursor.getFullYear();
+    const month = monthCursor.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const cells: { dateStr: string; day: number; inMonth: boolean }[] = [];
+    for (let i = startOffset - 1; i >= 0; i--) {
+      const d = new Date(year, month, -i);
+      cells.push({
+        dateStr: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+          d.getDate()
+        ).padStart(2, '0')}`,
+        day: d.getDate(),
+        inMonth: false,
+      });
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      cells.push({
+        dateStr: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        day,
+        inMonth: true,
+      });
+    }
+    while (cells.length % 7 !== 0) {
+      const nextIdx = cells.length - startOffset - daysInMonth + 1;
+      const d = new Date(year, month + 1, nextIdx);
+      cells.push({
+        dateStr: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+          d.getDate()
+        ).padStart(2, '0')}`,
+        day: d.getDate(),
+        inMonth: false,
+      });
+    }
+    return cells;
+  }, [monthCursor]);
+
+  const tasksByDate = useMemo(() => {
+    const map = new Map<string, MaintenanceTask[]>();
+    for (const t of tasks) {
+      const list = map.get(t.scheduledDate) || [];
+      list.push(t);
+      map.set(t.scheduledDate, list);
+    }
+    return map;
+  }, [tasks]);
+
+  const openCreate = (dateOverride?: string) => {
+    setEditing(null);
+    setForm({ ...EMPTY_TASK, scheduledDate: dateOverride || todayISO() });
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const openEdit = (t: MaintenanceTask) => {
+    setEditing(t);
+    setForm({
+      equipmentId: t.equipmentId,
+      equipmentCode: t.equipmentCode,
+      equipmentName: t.equipmentName,
+      title: t.title,
+      type: t.type,
+      category: t.category,
+      location: t.location,
+      scheduledDate: t.scheduledDate,
+      completedDate: t.completedDate,
+      assignee: t.assignee,
+      status: t.status,
+      estimatedCost: t.estimatedCost,
+      actualCost: t.actualCost,
+      notes: t.notes,
+    });
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const openComplete = (t: MaintenanceTask) => {
+    setCompletingTask(t);
+    setCompleteDate(todayISO());
+    setCompleteCost(t.actualCost > 0 ? t.actualCost : t.estimatedCost);
+    setCompleteVendor('');
+    setCompleteNotes(t.notes || '');
+    setLogCostRecord(true);
+  };
+
+  const handleSelectEquipment = (eqId: string) => {
+    const eq = equipment.find((e) => e.id === eqId);
+    if (!eq) {
+      setForm({ ...form, equipmentId: '', equipmentCode: '' });
+      return;
+    }
+    setForm({
+      ...form,
+      equipmentId: eq.id,
+      equipmentCode: eq.code,
+      equipmentName: eq.name,
+      category: eq.category,
+      location: eq.location,
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim() || !form.equipmentName.trim()) {
+      setFormError('Vui lòng nhập nội dung bảo trì và tên thiết bị.');
+      return;
+    }
+    setSaving(true);
+    setFormError('');
+    try {
+      await onSaveTask(
+        {
+          ...form,
+          title: form.title.trim(),
+          equipmentName: form.equipmentName.trim(),
+          estimatedCost: Math.max(0, Number(form.estimatedCost) || 0),
+          actualCost: Math.max(0, Number(form.actualCost) || 0),
+        },
+        editing?.id
+      );
+      setModalOpen(false);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Không thể lưu lịch bảo dưỡng.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmComplete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!completingTask) return;
+    setSaving(true);
+    try {
+      await onCompleteTask(completingTask, {
+        completedDate: completeDate,
+        actualCost: Math.max(0, Number(completeCost) || 0),
+        notes: completeNotes,
+        logCost: logCostRecord,
+        vendor: completeVendor,
+      });
+      setCompletingTask(null);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const today = todayISO();
+  const monthLabel = `Tháng ${monthCursor.getMonth() + 1} / ${monthCursor.getFullYear()}`;
+
+  return (
+    <div className="space-y-5">
+      {/* Toolbar */}
+      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                viewMode === 'list'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <List className="w-3.5 h-3.5" />
+              Danh sách
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('calendar')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                viewMode === 'calendar'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <CalendarIcon className="w-3.5 h-3.5" />
+              Lịch tháng
+            </button>
+          </div>
+
+          {viewMode === 'list' && (
+            <>
+              <select
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+                aria-label="Lọc theo trạng thái"
+                className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
+              >
+                <option value="all">Tất cả trạng thái</option>
+                <option value="overdue">Quá hạn</option>
+                <option value="pending">Chờ thực hiện</option>
+                <option value="in_progress">Đang thực hiện</option>
+                <option value="completed">Đã hoàn thành</option>
+              </select>
+              <select
+                value={filterType}
+                onChange={(e) => setFilterType(e.target.value)}
+                aria-label="Lọc theo loại công việc"
+                className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
+              >
+                <option value="all">Tất cả loại hình</option>
+                {(Object.keys(TASK_TYPE_LABELS) as TaskType[]).map((t) => (
+                  <option key={t} value={t}>
+                    {TASK_TYPE_LABELS[t]}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => openCreate()}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          Tạo lịch bảo dưỡng
+        </button>
+      </div>
+
+      {/* Calendar Mode */}
+      {viewMode === 'calendar' ? (
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+            <h2 className="text-base font-bold font-display text-slate-900">{monthLabel}</h2>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1))
+                }
+                aria-label="Tháng trước"
+                className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const n = new Date();
+                  setMonthCursor(new Date(n.getFullYear(), n.getMonth(), 1));
+                }}
+                className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer"
+              >
+                Hôm nay
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1))
+                }
+                aria-label="Tháng sau"
+                className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50/70">
+            {WEEKDAYS.map((w) => (
+              <div key={w} className="py-2 text-center text-xs font-semibold text-slate-500">
+                {w}
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 divide-x divide-y divide-slate-100">
+            {calendarDays.map((cell) => {
+              const items = tasksByDate.get(cell.dateStr) || [];
+              const isToday = cell.dateStr === today;
+              return (
+                <div
+                  key={cell.dateStr}
+                  className={`min-h-[110px] p-2 ${
+                    cell.inMonth ? 'bg-white' : 'bg-slate-50/50 text-slate-400'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span
+                      className={`text-xs font-mono tabular-nums ${
+                        isToday
+                          ? 'text-white bg-[#0F766E] px-1.5 py-0.5 rounded font-semibold'
+                          : 'font-medium'
+                      }`}
+                    >
+                      {cell.day}
+                    </span>
+                    {cell.inMonth && (
+                      <button
+                        type="button"
+                        onClick={() => openCreate(cell.dateStr)}
+                        title="Thêm lịch vào ngày này"
+                        className="text-slate-300 hover:text-[#0F766E] text-xs leading-none p-0.5 cursor-pointer"
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    {items.slice(0, 3).map((t) => {
+                      const overdue =
+                        t.status !== 'completed' &&
+                        (daysUntil(t.scheduledDate) ?? 0) < 0;
+                      const bgCls =
+                        t.status === 'completed'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : overdue
+                            ? 'bg-red-50 text-red-800 border-red-200'
+                            : 'bg-teal-50 text-teal-900 border-teal-200';
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() =>
+                            t.status === 'completed' ? openEdit(t) : openComplete(t)
+                          }
+                          className={`w-full text-left text-[11px] leading-tight px-1.5 py-1 rounded border truncate cursor-pointer ${bgCls}`}
+                          title={`${t.title} — ${t.equipmentName}`}
+                        >
+                          {t.equipmentCode || t.equipmentName}
+                        </button>
+                      );
+                    })}
+                    {items.length > 3 && (
+                      <p className="text-[10px] text-slate-500 pl-1">
+                        +{items.length - 3} lịch khác
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        /* List Mode */
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          {filtered.length === 0 ? (
+            <div className="py-16 text-center text-sm text-slate-500">
+              Chưa có lịch bảo dưỡng nào phù hợp với bộ lọc.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+                    <th className="py-2.5 px-6 whitespace-nowrap">Ngày dự kiến</th>
+                    <th className="py-2.5 px-4 whitespace-nowrap">Thiết bị</th>
+                    <th className="py-2.5 px-4 whitespace-nowrap">Nội dung & Loại</th>
+                    <th className="py-2.5 px-4 whitespace-nowrap">Phụ trách</th>
+                    <th className="py-2.5 px-4 text-right whitespace-nowrap">Dự toán / Thực tế</th>
+                    <th className="py-2.5 px-4 whitespace-nowrap">Trạng thái</th>
+                    <th className="py-2.5 px-6 text-right whitespace-nowrap">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {filtered.map((t) => {
+                    const diff = daysUntil(t.scheduledDate);
+                    const overdue = t.status !== 'completed' && diff !== null && diff < 0;
+                    return (
+                      <tr key={t.id} className="hover:bg-slate-50/60 transition-colors">
+                        <td className="py-3 px-6 whitespace-nowrap">
+                          <div className="font-mono text-xs tabular-nums text-slate-900">
+                            {formatDateVN(t.scheduledDate)}
+                          </div>
+                          {t.completedDate && (
+                            <div className="text-[11px] text-emerald-700 font-mono tabular-nums">
+                              Xong: {formatDateVN(t.completedDate)}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 min-w-[180px]">
+                          <div className="font-medium text-slate-900">{t.equipmentName}</div>
+                          <div className="text-xs text-slate-500 font-mono">
+                            {t.equipmentCode || '—'} · {CATEGORY_LABELS[t.category]}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 min-w-[200px]">
+                          <div className="text-slate-800">{t.title}</div>
+                          <div className="text-xs text-slate-500">{TASK_TYPE_LABELS[t.type]}</div>
+                        </td>
+                        <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
+                          {t.assignee || 'Chưa phân công'}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                          <div className="text-slate-500">{formatVND(t.estimatedCost)}</div>
+                          {t.actualCost > 0 && (
+                            <div
+                              className={
+                                t.estimatedCost > 0 && t.actualCost > t.estimatedCost
+                                  ? 'text-red-700 font-semibold'
+                                  : 'text-emerald-700 font-semibold'
+                              }
+                            >
+                              {formatVND(t.actualCost)}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <TaskStatusText status={t.status} overdue={overdue} />
+                        </td>
+                        <td className="py-3 px-6 whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1">
+                            {t.status !== 'completed' && (
+                              <button
+                                type="button"
+                                onClick={() => openComplete(t)}
+                                title="Hoàn thành bảo dưỡng"
+                                aria-label="Hoàn thành bảo dưỡng"
+                                className="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg cursor-pointer"
+                              >
+                                <CheckCircle2 className="w-4 h-4" />
+                              </button>
+                            )}
+                            {t.status !== 'completed' && (
+                              <button
+                                type="button"
+                                onClick={() => openEdit(t)}
+                                title="Chỉnh sửa"
+                                aria-label="Chỉnh sửa"
+                                className="p-1.5 text-slate-500 hover:text-sky-700 hover:bg-sky-50 rounded-lg cursor-pointer"
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onDeleteTask(t)}
+                              title="Xóa lịch"
+                              aria-label="Xóa lịch"
+                              className="p-1.5 text-slate-400 hover:text-red-700 hover:bg-red-50 rounded-lg cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Add / Edit Task Modal */}
+      <Modal
+        open={modalOpen}
+        title={editing ? 'Chỉnh sửa kế hoạch bảo dưỡng' : 'Tạo lịch bảo dưỡng mới'}
+        onClose={() => setModalOpen(false)}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {equipment.length > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Chọn nhanh thiết bị trong danh mục
+              </label>
+              <select
+                value={form.equipmentId}
+                onChange={(e) => handleSelectEquipment(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:border-[#0F766E] focus:outline-none"
+              >
+                <option value="">-- Nhập thủ công hoặc chọn thiết bị --</option>
+                {equipment.map((eq) => (
+                  <option key={eq.id} value={eq.id}>
+                    {eq.code} — {eq.name} ({eq.location})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Mã thiết bị</label>
+              <input
+                type="text"
+                value={form.equipmentCode}
+                onChange={(e) => setForm({ ...form, equipmentCode: e.target.value })}
+                placeholder="VD: HVAC-001"
+                className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Tên thiết bị <span className="text-red-600">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={form.equipmentName}
+                onChange={(e) => setForm({ ...form, equipmentName: e.target.value })}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Nội dung công việc bảo trì <span className="text-red-600">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder="VD: Vệ sinh dàn ngưng, kiểm tra gas và dòng làm việc"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Loại công việc</label>
+              <select
+                value={form.type}
+                onChange={(e) => setForm({ ...form, type: e.target.value as TaskType })}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              >
+                {(Object.keys(TASK_TYPE_LABELS) as TaskType[]).map((t) => (
+                  <option key={t} value={t}>
+                    {TASK_TYPE_LABELS[t]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Hạng mục</label>
+              <select
+                value={form.category}
+                onChange={(e) =>
+                  setForm({ ...form, category: e.target.value as EquipmentCategory })
+                }
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              >
+                {CATEGORY_OPTIONS.map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_LABELS[c]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Ngày dự kiến</label>
+              <input
+                type="date"
+                required
+                value={form.scheduledDate}
+                onChange={(e) => setForm({ ...form, scheduledDate: e.target.value })}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Phụ trách</label>
+              <input
+                type="text"
+                value={form.assignee}
+                onChange={(e) => setForm({ ...form, assignee: e.target.value })}
+                placeholder="Tên kỹ thuật viên"
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Trạng thái</label>
+              <select
+                value={form.status}
+                onChange={(e) => setForm({ ...form, status: e.target.value as TaskStatus })}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
+              >
+                <option value="pending">{TASK_STATUS_LABELS.pending}</option>
+                <option value="in_progress">{TASK_STATUS_LABELS.in_progress}</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Khu vực</label>
+              <input
+                type="text"
+                value={form.location}
+                onChange={(e) => setForm({ ...form, location: e.target.value })}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Dự toán (VND)</label>
+              <input
+                type="number"
+                min={0}
+                step={50000}
+                value={form.estimatedCost}
+                onChange={(e) => setForm({ ...form, estimatedCost: Number(e.target.value) || 0 })}
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-lg"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Ghi chú</label>
+            <textarea
+              rows={2}
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            />
+          </div>
+
+          {formError && <p className="text-xs text-red-700">{formError}</p>}
+
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-4 py-2 text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 rounded-lg cursor-pointer"
+            >
+              {saving ? 'Đang lưu...' : 'Lưu lịch bảo dưỡng'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Complete Task Modal */}
+      <Modal
+        open={Boolean(completingTask)}
+        title="Xác nhận hoàn thành bảo dưỡng"
+        subtitle={
+          completingTask
+            ? `${completingTask.equipmentName} — ${completingTask.title}`
+            : undefined
+        }
+        onClose={() => setCompletingTask(null)}
+        size="md"
+      >
+        <form onSubmit={handleConfirmComplete} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Ngày hoàn thành
+              </label>
+              <input
+                type="date"
+                required
+                value={completeDate}
+                onChange={(e) => setCompleteDate(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Chi phí thực tế (VND)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={completeCost}
+                onChange={(e) => setCompleteCost(Number(e.target.value) || 0)}
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-lg"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              Nhà cung cấp / Đơn vị thực hiện (nếu có)
+            </label>
+            <input
+              type="text"
+              value={completeVendor}
+              onChange={(e) => setCompleteVendor(e.target.value)}
+              placeholder="Để trống nếu đội kỹ thuật nội bộ tự làm"
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 mb-1">Kết quả nghiệm thu</label>
+            <textarea
+              rows={2}
+              value={completeNotes}
+              onChange={(e) => setCompleteNotes(e.target.value)}
+              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={logCostRecord}
+              onChange={(e) => setLogCostRecord(e.target.checked)}
+              className="rounded border-slate-300 text-[#0F766E]"
+            />
+            <span>
+              Tự động ghi khoản chi này vào mục <strong>Chi phí bảo trì</strong> và cập nhật chu kỳ thiết bị
+            </span>
+          </label>
+
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+            <button
+              type="button"
+              onClick={() => setCompletingTask(null)}
+              className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 rounded-lg cursor-pointer"
+            >
+              {saving ? 'Đang cập nhật...' : 'Hoàn thành & đồng bộ'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

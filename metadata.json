@@ -1,0 +1,6 @@
+{
+  "name": "ResortCare CMMS",
+  "description": "Hệ thống quản lý kế hoạch bảo trì, sửa chữa thiết bị kỹ thuật resort tích hợp lịch bảo dưỡng định kỳ, cảnh báo lỗi tự động, nạp/xuất Excel, theo dõi chi phí và đồng bộ Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,400 @@
+{
+  "entities": {
+    "Equipment": {
+      "title": "Equipment",
+      "description": "Technical equipment asset installed within the resort.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["HVAC", "Electrical", "Plumbing", "Pool", "PowerFire", "KitchenLaundry", "Structural", "Other"]
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "manufacturerModel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "serialNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "installDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "maintenanceIntervalDays": {
+          "type": "number"
+        },
+        "lastMaintenanceDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "nextMaintenanceDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["operational", "maintenance", "warning", "broken"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "code",
+        "name",
+        "category",
+        "location",
+        "maintenanceIntervalDays",
+        "status",
+        "priority",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MaintenanceTask": {
+      "title": "MaintenanceTask",
+      "description": "Preventive, corrective, or inspection maintenance schedule item.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equipmentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "equipmentCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "equipmentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "type": {
+          "type": "string",
+          "enum": ["preventive", "corrective", "inspection"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["HVAC", "Electrical", "Plumbing", "Pool", "PowerFire", "KitchenLaundry", "Structural", "Other"]
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "scheduledDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "completedDate": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "assignee": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "in_progress", "completed"]
+        },
+        "estimatedCost": {
+          "type": "number"
+        },
+        "actualCost": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "equipmentName",
+        "title",
+        "type",
+        "category",
+        "scheduledDate",
+        "status",
+        "estimatedCost",
+        "actualCost",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AlertRecord": {
+      "title": "AlertRecord",
+      "description": "Manual or escalated equipment fault alert tracked to resolution.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equipmentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "equipmentCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "equipmentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["HVAC", "Electrical", "Plumbing", "Pool", "PowerFire", "KitchenLaundry", "Structural", "Other"]
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["info", "warning", "critical"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "acknowledged", "resolved"]
+        },
+        "reportedBy": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "resolutionNote": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "resolvedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "equipmentName",
+        "category",
+        "title",
+        "severity",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CostRecord": {
+      "title": "CostRecord",
+      "description": "Expense entry tied to a maintenance category and optional equipment/task.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "category": {
+          "type": "string",
+          "enum": ["HVAC", "Electrical", "Plumbing", "Pool", "PowerFire", "KitchenLaundry", "Structural", "Other"]
+        },
+        "costType": {
+          "type": "string",
+          "enum": ["labor", "parts", "contractor", "consumables"]
+        },
+        "equipmentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "equipmentCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "taskId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "vendor": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "invoiceRef": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "amount": {
+          "type": "number"
+        },
+        "budgetAmount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "category",
+        "costType",
+        "description",
+        "amount",
+        "budgetAmount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Per-user resort workspace preferences and budget configuration.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "resortName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "monthlyBudget": {
+          "type": "number"
+        },
+        "alertLeadDays": {
+          "type": "number"
+        },
+        "demoSeeded": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "resortName",
+        "monthlyBudget",
+        "alertLeadDays",
+        "demoSeeded",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/equipment/{equipmentId}": {
+      "schema": { "$ref": "#/entities/Equipment" },
+      "description": "Technical equipment inventory owned by the signed-in engineer workspace."
+    },
+    "/maintenanceTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/MaintenanceTask" },
+      "description": "Preventive, corrective, and inspection maintenance schedules."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AlertRecord" },
+      "description": "Reported equipment fault alerts and resolution logs."
+    },
+    "/costRecords/{costId}": {
+      "schema": { "$ref": "#/entities/CostRecord" },
+      "description": "Maintenance expense ledger grouped by technical category."
+    },
+    "/appSettings/{userId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Workspace configuration including resort name, monthly budget target, and alert lead days."
+    }
+  }
+}

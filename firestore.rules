@@ -1,0 +1,334 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Shared hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'hoaiphuong.eng@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(ownerId) {
+      return isVerifiedUser() && ownerId == request.auth.uid;
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['HVAC', 'Electrical', 'Plumbing', 'Pool', 'PowerFire', 'KitchenLaundry', 'Structural', 'Other'];
+    }
+
+    function isValidEquipment(data) {
+      return data.keys().hasAll([
+          'ownerId', 'code', 'name', 'category', 'location',
+          'manufacturerModel', 'serialNumber', 'installDate',
+          'maintenanceIntervalDays', 'lastMaintenanceDate', 'nextMaintenanceDate',
+          'status', 'priority', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'code', 'name', 'category', 'location',
+          'manufacturerModel', 'serialNumber', 'installDate',
+          'maintenanceIntervalDays', 'lastMaintenanceDate', 'nextMaintenanceDate',
+          'status', 'priority', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidStr(data.code, 1, 64) &&
+        isValidStr(data.name, 1, 160) &&
+        isValidCategory(data.category) &&
+        isValidStr(data.location, 1, 120) &&
+        isValidStr(data.manufacturerModel, 0, 120) &&
+        isValidStr(data.serialNumber, 0, 80) &&
+        isValidStr(data.installDate, 0, 20) &&
+        (data.maintenanceIntervalDays is number && data.maintenanceIntervalDays >= 0 && data.maintenanceIntervalDays <= 3650) &&
+        isValidStr(data.lastMaintenanceDate, 0, 20) &&
+        isValidStr(data.nextMaintenanceDate, 0, 20) &&
+        (data.status in ['operational', 'maintenance', 'warning', 'broken']) &&
+        (data.priority in ['low', 'medium', 'high', 'critical']) &&
+        isValidStr(data.notes, 0, 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMaintenanceTask(data) {
+      return data.keys().hasAll([
+          'ownerId', 'equipmentId', 'equipmentCode', 'equipmentName',
+          'title', 'type', 'category', 'location', 'scheduledDate',
+          'completedDate', 'assignee', 'status', 'estimatedCost',
+          'actualCost', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'equipmentId', 'equipmentCode', 'equipmentName',
+          'title', 'type', 'category', 'location', 'scheduledDate',
+          'completedDate', 'assignee', 'status', 'estimatedCost',
+          'actualCost', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidStr(data.equipmentId, 0, 128) &&
+        isValidStr(data.equipmentCode, 0, 64) &&
+        isValidStr(data.equipmentName, 1, 160) &&
+        isValidStr(data.title, 1, 200) &&
+        (data.type in ['preventive', 'corrective', 'inspection']) &&
+        isValidCategory(data.category) &&
+        isValidStr(data.location, 0, 120) &&
+        isValidStr(data.scheduledDate, 8, 20) &&
+        isValidStr(data.completedDate, 0, 20) &&
+        isValidStr(data.assignee, 0, 100) &&
+        (data.status in ['pending', 'in_progress', 'completed']) &&
+        (data.estimatedCost is number && data.estimatedCost >= 0 && data.estimatedCost <= 100000000000) &&
+        (data.actualCost is number && data.actualCost >= 0 && data.actualCost <= 100000000000) &&
+        isValidStr(data.notes, 0, 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAlert(data) {
+      return data.keys().hasAll([
+          'ownerId', 'equipmentId', 'equipmentCode', 'equipmentName',
+          'category', 'location', 'title', 'description', 'severity',
+          'status', 'reportedBy', 'resolutionNote', 'resolvedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'equipmentId', 'equipmentCode', 'equipmentName',
+          'category', 'location', 'title', 'description', 'severity',
+          'status', 'reportedBy', 'resolutionNote', 'resolvedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidStr(data.equipmentId, 0, 128) &&
+        isValidStr(data.equipmentCode, 0, 64) &&
+        isValidStr(data.equipmentName, 1, 160) &&
+        isValidCategory(data.category) &&
+        isValidStr(data.location, 0, 120) &&
+        isValidStr(data.title, 1, 200) &&
+        isValidStr(data.description, 0, 1000) &&
+        (data.severity in ['info', 'warning', 'critical']) &&
+        (data.status in ['open', 'acknowledged', 'resolved']) &&
+        isValidStr(data.reportedBy, 0, 100) &&
+        isValidStr(data.resolutionNote, 0, 1000) &&
+        isValidStr(data.resolvedAt, 0, 40) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCostRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'date', 'category', 'costType', 'equipmentId',
+          'equipmentCode', 'taskId', 'description', 'vendor',
+          'invoiceRef', 'amount', 'budgetAmount', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'date', 'category', 'costType', 'equipmentId',
+          'equipmentCode', 'taskId', 'description', 'vendor',
+          'invoiceRef', 'amount', 'budgetAmount', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidStr(data.date, 8, 20) &&
+        isValidCategory(data.category) &&
+        (data.costType in ['labor', 'parts', 'contractor', 'consumables']) &&
+        isValidStr(data.equipmentId, 0, 128) &&
+        isValidStr(data.equipmentCode, 0, 64) &&
+        isValidStr(data.taskId, 0, 128) &&
+        isValidStr(data.description, 1, 240) &&
+        isValidStr(data.vendor, 0, 120) &&
+        isValidStr(data.invoiceRef, 0, 80) &&
+        (data.amount is number && data.amount >= 0 && data.amount <= 100000000000) &&
+        (data.budgetAmount is number && data.budgetAmount >= 0 && data.budgetAmount <= 100000000000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppSettings(data) {
+      return data.keys().hasAll([
+          'ownerId', 'resortName', 'monthlyBudget', 'alertLeadDays', 'demoSeeded', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'resortName', 'monthlyBudget', 'alertLeadDays', 'demoSeeded', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidStr(data.resortName, 1, 120) &&
+        (data.monthlyBudget is number && data.monthlyBudget >= 0 && data.monthlyBudget <= 1000000000000) &&
+        (data.alertLeadDays is number && data.alertLeadDays >= 1 && data.alertLeadDays <= 90) &&
+        data.demoSeeded is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    // 3. Admins directory (read-only for self, never client-writable)
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+
+    // 4. Resort Technical Equipment
+    match /equipment/{equipmentId} {
+      allow get: if isVerifiedUser() && isValidId(equipmentId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(equipmentId) &&
+        isValidEquipment(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(equipmentId) &&
+        isValidEquipment(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'code', 'name', 'category', 'location', 'manufacturerModel',
+              'serialNumber', 'installDate', 'maintenanceIntervalDays',
+              'lastMaintenanceDate', 'nextMaintenanceDate', 'status',
+              'priority', 'notes', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(equipmentId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 5. Preventive / Corrective / Inspection Maintenance Tasks
+    match /maintenanceTasks/{taskId} {
+      allow get: if isVerifiedUser() && isValidId(taskId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(taskId) &&
+        isValidMaintenanceTask(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(taskId) &&
+        isValidMaintenanceTask(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(existing().ownerId) &&
+            existing().status != 'completed' &&
+            (
+              // Action: Edit schedule details while active
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'equipmentId', 'equipmentCode', 'equipmentName', 'title',
+                'type', 'category', 'location', 'scheduledDate',
+                'assignee', 'status', 'estimatedCost', 'actualCost',
+                'completedDate', 'notes', 'updatedAt'
+              ])
+            )
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(taskId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 6. Fault & Escalation Alerts
+    match /alerts/{alertId} {
+      allow get: if isVerifiedUser() && isValidId(alertId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(alertId) &&
+        isValidAlert(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(alertId) &&
+        isValidAlert(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(existing().ownerId) &&
+            existing().status != 'resolved' &&
+            (
+              // Action: Acknowledge / update notes / resolve
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'description', 'severity', 'status',
+                'resolutionNote', 'resolvedAt', 'updatedAt'
+              ])
+            )
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(alertId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 7. Maintenance Cost Records
+    match /costRecords/{costId} {
+      allow get: if isVerifiedUser() && isValidId(costId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(costId) &&
+        isValidCostRecord(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(costId) &&
+        isValidCostRecord(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'date', 'category', 'costType', 'equipmentId', 'equipmentCode',
+              'taskId', 'description', 'vendor', 'invoiceRef', 'amount',
+              'budgetAmount', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(costId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 8. Per-user Workspace Settings
+    match /appSettings/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidAppSettings(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        (request.auth.uid == userId || isAdmin()) &&
+        isValidAppSettings(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'resortName', 'monthlyBudget', 'alertLeadDays', 'demoSeeded', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+  }
+}
