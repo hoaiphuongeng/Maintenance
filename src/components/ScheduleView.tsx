@@ -9,8 +9,10 @@ import {
   Edit3,
   List,
   Plus,
+  Search,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
 import type {
   Equipment,
@@ -33,6 +35,7 @@ import {
   getMondayOfWeek,
   getTaskEndDate,
   isTaskOverdue,
+  matchesSearch,
   taskCoversDate,
   toISODate,
   todayISO,
@@ -110,6 +113,7 @@ export function ScheduleView({
   externalCreateTrigger,
 }: ScheduleViewProps) {
   const [viewMode, setViewMode] = useState<'list' | 'week' | 'calendar'>('list');
+  const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterType, setFilterType] = useState<string>('all');
   const [monthCursor, setMonthCursor] = useState(() => {
@@ -169,10 +173,27 @@ export function ScheduleView({
           return false;
         }
         if (filterType !== 'all' && t.type !== filterType) return false;
+        if (
+          searchQuery.trim() &&
+          !matchesSearch(
+            searchQuery,
+            t.equipmentCode,
+            t.equipmentName,
+            t.title,
+            t.location,
+            t.assignee,
+            t.notes,
+            CATEGORY_LABELS[t.category],
+            TASK_TYPE_LABELS[t.type],
+            isTaskOverdue(t) ? 'quá hạn' : TASK_STATUS_LABELS[t.status]
+          )
+        ) {
+          return false;
+        }
         return true;
       })
       .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
-  }, [tasks, filterStatus, filterType]);
+  }, [tasks, filterStatus, filterType, searchQuery]);
 
   const weekDays = useMemo(() => {
     return Array.from({ length: 7 }, (_, i) => {
@@ -233,6 +254,12 @@ export function ScheduleView({
     for (const eq of equipment) {
       const due = (eq.nextMaintenanceDate || '').slice(0, 10);
       if (!due || !/^\d{4}-\d{2}-\d{2}$/.test(due)) continue;
+      if (
+        searchQuery.trim() &&
+        !matchesSearch(searchQuery, eq.code, eq.name, eq.location, CATEGORY_LABELS[eq.category])
+      ) {
+        continue;
+      }
       const alreadyScheduled = tasks.some(
         (t) =>
           t.status !== 'completed' &&
@@ -247,7 +274,7 @@ export function ScheduleView({
       }
     }
     return map;
-  }, [equipment, tasks, filterStatus, filterType]);
+  }, [equipment, tasks, filterStatus, filterType, searchQuery]);
 
   const weekSummary = useMemo(() => {
     const taskIds = new Set<string>();
@@ -513,6 +540,28 @@ export function ScheduleView({
               <CalendarIcon className="w-3.5 h-3.5" />
               Xem tháng
             </button>
+          </div>
+
+          <div className="relative w-full sm:w-56">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm mã TB, công việc, KTV..."
+              aria-label="Tìm nhanh lịch bảo dưỡng"
+              className="w-full pl-9 pr-8 py-2 min-h-[42px] text-sm border border-slate-200 rounded-lg bg-white text-slate-700 placeholder:text-slate-400 focus:border-[#0F766E] focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Xóa tìm kiếm"
+                className="p-1 text-slate-400 hover:text-slate-700 absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-2 sm:flex gap-2.5 sm:gap-3">

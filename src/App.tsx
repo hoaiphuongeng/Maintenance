@@ -14,7 +14,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { FileSpreadsheet, Menu } from 'lucide-react';
+import { FileSpreadsheet, Menu, Search } from 'lucide-react';
 import {
   auth,
   cleanNum,
@@ -57,6 +57,7 @@ import { LoginView } from './components/LoginView';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineBanner } from './components/OfflineBanner';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { QuickSearchModal } from './components/QuickSearchModal';
 import { ScheduleView } from './components/ScheduleView';
 import { Sidebar } from './components/Sidebar';
 
@@ -100,6 +101,7 @@ function MainApp() {
   const [user, setUser] = useState<User | null>(null);
   const [active, setActive] = useState<NavSection>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [quickSearchOpen, setQuickSearchOpen] = useState(false);
 
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [folders, setFolders] = useState<EquipmentFolder[]>([]);
@@ -123,6 +125,32 @@ function MainApp() {
       setToast((curr) => (curr?.text === text ? null : curr));
     }, 3400);
   };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickSearchOpen((prev) => !prev);
+        return;
+      }
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName?.toLowerCase();
+        if (
+          tag === 'input' ||
+          tag === 'textarea' ||
+          tag === 'select' ||
+          target?.isContentEditable
+        ) {
+          return;
+        }
+        e.preventDefault();
+        setQuickSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     testConnection();
@@ -1043,7 +1071,21 @@ function MainApp() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setQuickSearchOpen(true)}
+              aria-label="Tìm kiếm nhanh"
+              className="inline-flex items-center justify-center sm:justify-between gap-2 px-2.5 sm:px-3 min-w-[40px] sm:min-w-[190px] lg:min-w-[230px] min-h-[40px] text-xs font-medium text-slate-500 hover:text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Search className="w-4 h-4 text-[#0F766E] shrink-0" />
+                <span className="hidden sm:inline">Tìm nhanh...</span>
+              </span>
+              <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-white border border-slate-200 rounded">
+                Ctrl K
+              </kbd>
+            </button>
             <PWAInstallButton variant="header" />
             <button
               type="button"
@@ -1197,6 +1239,31 @@ function MainApp() {
       </div>
 
       <MobileBottomNav active={active} onSelect={setActive} alertCount={totalOpenAlerts} />
+      <QuickSearchModal
+        open={quickSearchOpen}
+        onClose={() => setQuickSearchOpen(false)}
+        equipment={equipment}
+        folders={folders}
+        dossiers={dossiers}
+        tasks={tasks}
+        alerts={alerts}
+        autoAlerts={autoAlerts}
+        costs={costs}
+        onNavigate={setActive}
+        onQuickAddEquipment={() => {
+          setActive('equipment');
+          setEqCreateTrigger((n) => n + 1);
+        }}
+        onQuickAddTask={() => {
+          setActive('schedule');
+          setTaskCreateTrigger((n) => n + 1);
+        }}
+        onQuickAddAlert={() => {
+          setActive('alerts');
+          setAlertCreateTrigger((n) => n + 1);
+        }}
+        onExportExcel={() => exportFullReportExcel(equipment, tasks, alerts, costs)}
+      />
       <OfflineBanner />
 
       {/* Transient Toast */}

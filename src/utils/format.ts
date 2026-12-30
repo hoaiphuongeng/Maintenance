@@ -14,6 +14,27 @@ export function todayISO(): string {
   return `${y}-${m}-${d}`;
 }
 
+export function normalizeSearchText(raw: string): string {
+  return (raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .trim();
+}
+
+export function matchesSearch(query: string, ...fields: (string | number | undefined | null)[]): boolean {
+  const normQ = normalizeSearchText(query);
+  if (!normQ) return true;
+  const tokens = normQ.split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return true;
+  const haystack = normalizeSearchText(
+    fields.filter((f) => f !== undefined && f !== null && f !== '').join(' ')
+  );
+  return tokens.every((t) => haystack.includes(t));
+}
+
 export function currentMonthISO(): string {
   return todayISO().slice(0, 7);
 }
