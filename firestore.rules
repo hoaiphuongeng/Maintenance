@@ -182,6 +182,55 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidEquipmentFolder(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'description', 'color', 'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'description', 'color', 'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidStr(data.name, 1, 80) &&
+        isValidStr(data.description, 0, 300) &&
+        isValidStr(data.color, 4, 20) &&
+        (data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEquipmentDossier(data) {
+      return data.keys().hasAll([
+          'ownerId', 'folderId', 'equipmentId', 'code', 'name', 'category',
+          'location', 'manufacturer', 'model', 'serialNumber', 'powerSpec',
+          'dimensions', 'supplier', 'warrantyUntil', 'technicalDetails',
+          'photos', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'folderId', 'equipmentId', 'code', 'name', 'category',
+          'location', 'manufacturer', 'model', 'serialNumber', 'powerSpec',
+          'dimensions', 'supplier', 'warrantyUntil', 'technicalDetails',
+          'photos', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidStr(data.folderId, 0, 128) &&
+        isValidStr(data.equipmentId, 0, 128) &&
+        isValidStr(data.code, 0, 64) &&
+        isValidStr(data.name, 1, 160) &&
+        isValidCategory(data.category) &&
+        isValidStr(data.location, 0, 120) &&
+        isValidStr(data.manufacturer, 0, 120) &&
+        isValidStr(data.model, 0, 120) &&
+        isValidStr(data.serialNumber, 0, 80) &&
+        isValidStr(data.powerSpec, 0, 120) &&
+        isValidStr(data.dimensions, 0, 120) &&
+        isValidStr(data.supplier, 0, 120) &&
+        isValidStr(data.warrantyUntil, 0, 20) &&
+        isValidStr(data.technicalDetails, 0, 3000) &&
+        (data.photos is list && data.photos.size() <= 6) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // 3. Admins directory (read-only for self, never client-writable)
     match /admins/{userId} {
       allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
@@ -329,6 +378,61 @@ service cloud.firestore {
           'resortName', 'monthlyBudget', 'alertLeadDays', 'demoSeeded', 'updatedAt'
         ]);
       allow delete: if isAdmin();
+    }
+
+    // 9. Equipment Library Folders (grouping multiple equipment dossiers)
+    match /equipmentFolders/{folderId} {
+      allow get: if isVerifiedUser() && isValidId(folderId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(folderId) &&
+        isValidEquipmentFolder(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(folderId) &&
+        isValidEquipmentFolder(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'description', 'color', 'sortOrder', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(folderId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 10. Equipment Detailed Dossiers & Photos
+    match /equipmentDossiers/{dossierId} {
+      allow get: if isVerifiedUser() && isValidId(dossierId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(dossierId) &&
+        isValidEquipmentDossier(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(dossierId) &&
+        isValidEquipmentDossier(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'folderId', 'equipmentId', 'code', 'name', 'category',
+              'location', 'manufacturer', 'model', 'serialNumber', 'powerSpec',
+              'dimensions', 'supplier', 'warrantyUntil', 'technicalDetails',
+              'photos', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(dossierId) && (isOwner(existing().ownerId) || isAdmin());
     }
   }
 }

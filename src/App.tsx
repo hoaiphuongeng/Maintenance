@@ -31,6 +31,8 @@ import type {
   AutoAlertItem,
   CostRecord,
   Equipment,
+  EquipmentDossier,
+  EquipmentFolder,
   MaintenanceTask,
   NavSection,
 } from './types';
@@ -46,6 +48,7 @@ import {
 import { AlertsView } from './components/AlertsView';
 import { CostsView } from './components/CostsView';
 import { DashboardView } from './components/DashboardView';
+import { EquipmentLibraryView } from './components/EquipmentLibraryView';
 import { EquipmentView } from './components/EquipmentView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExcelView } from './components/ExcelView';
@@ -65,6 +68,10 @@ const SECTION_TITLES: Record<NavSection, { title: string; subtitle: string }> = 
   equipment: {
     title: 'Danh mục thiết bị kỹ thuật',
     subtitle: 'Quản lý hồ sơ máy móc, vị trí lắp đặt và chu kỳ bảo dưỡng định kỳ',
+  },
+  library: {
+    title: 'Hồ sơ & Ảnh thiết bị',
+    subtitle: 'Lưu thông số kỹ thuật chi tiết, hình ảnh thực tế và gom nhóm theo thư mục',
   },
   schedule: {
     title: 'Lịch bảo dưỡng & sửa chữa',
@@ -95,6 +102,8 @@ function MainApp() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [equipment, setEquipment] = useState<Equipment[]>([]);
+  const [folders, setFolders] = useState<EquipmentFolder[]>([]);
+  const [dossiers, setDossiers] = useState<EquipmentDossier[]>([]);
   const [tasks, setTasks] = useState<MaintenanceTask[]>([]);
   const [alerts, setAlerts] = useState<AlertRecord[]>([]);
   const [costs, setCosts] = useState<CostRecord[]>([]);
@@ -122,6 +131,8 @@ function MainApp() {
       setAuthReady(true);
       if (!nextUser) {
         setEquipment([]);
+        setFolders([]);
+        setDossiers([]);
         setTasks([]);
         setAlerts([]);
         setCosts([]);
@@ -158,6 +169,16 @@ function MainApp() {
       collection(db, 'costRecords'),
       where('ownerId', '==', uid),
       limit(400)
+    );
+    const folderQ = query(
+      collection(db, 'equipmentFolders'),
+      where('ownerId', '==', uid),
+      limit(150)
+    );
+    const dossierQ = query(
+      collection(db, 'equipmentDossiers'),
+      where('ownerId', '==', uid),
+      limit(300)
     );
 
     const unsubEq = onSnapshot(
@@ -201,6 +222,30 @@ function MainApp() {
       (err) => handleFirestoreError(err, OperationType.LIST, 'costRecords')
     );
 
+    const unsubFolders = onSnapshot(
+      folderQ,
+      (snap) => {
+        setFolders(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<EquipmentFolder, 'id'>) }))
+        );
+      },
+      (err) => {
+        console.warn('equipmentFolders sync error:', err.message);
+      }
+    );
+
+    const unsubDossiers = onSnapshot(
+      dossierQ,
+      (snap) => {
+        setDossiers(
+          snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<EquipmentDossier, 'id'>) }))
+        );
+      },
+      (err) => {
+        console.warn('equipmentDossiers sync error:', err.message);
+      }
+    );
+
     const settingsRef = doc(db, 'appSettings', uid);
     getDoc(settingsRef)
       .then((snap) => {
@@ -223,6 +268,8 @@ function MainApp() {
       unsubTask();
       unsubAlert();
       unsubCost();
+      unsubFolders();
+      unsubDossiers();
     };
   }, [authReady, uid, emailVerified]);
 
@@ -422,6 +469,170 @@ function MainApp() {
       showToast(`Đã xóa thiết bị ${item.code}.`);
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, `equipment/${item.id}`);
+    }
+  };
+
+  // --- Equipment Library Folder & Dossier CRUD ---
+  const formatLibraryError = (err: unknown): string => {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.toLowerCase().includes('permission')) {
+      return 'Chưa cấp quyền Firestore cho thư mục/hồ sơ mới. Vui lòng cập nhật lại firestore.rules trong Firebase Console.';
+    }
+    return msg || 'Không thể đồng bộ Firestore.';
+  };
+
+  const handleSaveFolder = async (
+    data: Omit<EquipmentFolder, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+    existingId?: string
+  ) => {
+    if (!uid) return;
+    const id = existingId || makeSafeDocId('fld');
+    const payload = {
+      name: cleanStr(data.name, 80),
+      description: cleanStr(data.description, 300),
+      color: cleanStr(data.color, 20) || '#0F766E',
+      sortOrder: cleanNum(data.sortOrder, 0, 10000),
+      updatedAt: serverTimestamp(),
+    };
+    try {
+      if (existingId) {
+        await updateDoc(doc(db, 'equipmentFolders', id), payload);
+        showToast(`Đã cập nhật thư mục "${payload.name}".`);
+      } else {
+        await setDoc(doc(db, 'equipmentFolders', id), {
+          ownerId: uid,
+          ...payload,
+          createdAt: serverTimestamp(),
+        });
+        showToast(`Đã tạo thư mục "${payload.name}".`);
+      }
+    } catch (err) {
+      const msg = formatLibraryError(err);
+      showToast(msg, 'err');
+      throw new Error(msg);
+    }
+  };
+
+  const handleDeleteFolder = async (folder: EquipmentFolder) => {
+    try {
+      const batch = writeBatch(db);
+      const inside = dossiers.filter((d) => d.folderId === folder.id);
+      for (const d of inside) {
+        batch.update(doc(db, 'equipmentDossiers', d.id), {
+          folderId: '',
+          updatedAt: serverTimestamp(),
+        });
+      }
+      batch.delete(doc(db, 'equipmentFolders', folder.id));
+      await batch.commit();
+      showToast(`Đã xóa thư mục "${folder.name}".`);
+    } catch (err) {
+      showToast(formatLibraryError(err), 'err');
+    }
+  };
+
+  const handleSaveDossier = async (
+    data: Omit<EquipmentDossier, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+    existingId?: string
+  ) => {
+    if (!uid) return;
+    const id = existingId || makeSafeDocId('dos');
+    const safePhotos = (data.photos || []).slice(0, 6).map((p) => ({
+      id: cleanStr(p.id, 64) || makeSafeDocId('ph'),
+      url: String(p.url || ''),
+      caption: cleanStr(p.caption, 120),
+      addedAt: cleanStr(p.addedAt, 20) || todayISO(),
+    }));
+    const payload = {
+      folderId: cleanStr(data.folderId, 128),
+      equipmentId: cleanStr(data.equipmentId, 128),
+      code: cleanStr(data.code, 64),
+      name: cleanStr(data.name, 160),
+      category: data.category,
+      location: cleanStr(data.location, 120),
+      manufacturer: cleanStr(data.manufacturer, 120),
+      model: cleanStr(data.model, 120),
+      serialNumber: cleanStr(data.serialNumber, 80),
+      powerSpec: cleanStr(data.powerSpec, 120),
+      dimensions: cleanStr(data.dimensions, 120),
+      supplier: cleanStr(data.supplier, 120),
+      warrantyUntil: cleanStr(data.warrantyUntil, 20),
+      technicalDetails: cleanStr(data.technicalDetails, 3000),
+      photos: safePhotos,
+      updatedAt: serverTimestamp(),
+    };
+    try {
+      if (existingId) {
+        await updateDoc(doc(db, 'equipmentDossiers', id), payload);
+        showToast(`Đã cập nhật hồ sơ "${payload.name}".`);
+      } else {
+        await setDoc(doc(db, 'equipmentDossiers', id), {
+          ownerId: uid,
+          ...payload,
+          createdAt: serverTimestamp(),
+        });
+        showToast(`Đã lưu hồ sơ "${payload.name}".`);
+      }
+    } catch (err) {
+      const msg = formatLibraryError(err);
+      showToast(msg, 'err');
+      throw new Error(msg);
+    }
+  };
+
+  const handleDeleteDossier = async (dossier: EquipmentDossier) => {
+    try {
+      await deleteDoc(doc(db, 'equipmentDossiers', dossier.id));
+      showToast(`Đã xóa hồ sơ "${dossier.name}".`);
+    } catch (err) {
+      showToast(formatLibraryError(err), 'err');
+    }
+  };
+
+  const handleBatchAddFromEquipment = async (items: Equipment[], folderId: string) => {
+    if (!uid || items.length === 0) return;
+    try {
+      const batch = writeBatch(db);
+      for (const eq of items) {
+        const id = makeSafeDocId('dos');
+        const parts = (eq.manufacturerModel || '').trim().split(/\s+/);
+        batch.set(doc(db, 'equipmentDossiers', id), {
+          ownerId: uid,
+          folderId: cleanStr(folderId, 128),
+          equipmentId: eq.id,
+          code: cleanStr(eq.code, 64),
+          name: cleanStr(eq.name, 160),
+          category: eq.category,
+          location: cleanStr(eq.location, 120),
+          manufacturer: cleanStr(parts[0] || '', 120),
+          model: cleanStr(parts.slice(1).join(' ') || eq.manufacturerModel, 120),
+          serialNumber: cleanStr(eq.serialNumber, 80),
+          powerSpec: '',
+          dimensions: '',
+          supplier: '',
+          warrantyUntil: '',
+          technicalDetails: cleanStr(eq.notes, 3000),
+          photos: [],
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      showToast(`Đã thêm ${items.length} thiết bị vào thư mục.`);
+    } catch (err) {
+      showToast(formatLibraryError(err), 'err');
+    }
+  };
+
+  const handleMoveDossierToFolder = async (dossier: EquipmentDossier, folderId: string) => {
+    try {
+      await updateDoc(doc(db, 'equipmentDossiers', dossier.id), {
+        folderId: cleanStr(folderId, 128),
+        updatedAt: serverTimestamp(),
+      });
+      showToast('Đã chuyển thiết bị sang thư mục mới.');
+    } catch (err) {
+      showToast(formatLibraryError(err), 'err');
     }
   };
 
@@ -896,6 +1107,19 @@ function MainApp() {
                     setActive('schedule');
                   }}
                   externalCreateTrigger={eqCreateTrigger}
+                />
+              )}
+              {active === 'library' && (
+                <EquipmentLibraryView
+                  folders={folders}
+                  dossiers={dossiers}
+                  equipment={equipment}
+                  onSaveFolder={handleSaveFolder}
+                  onDeleteFolder={handleDeleteFolder}
+                  onSaveDossier={handleSaveDossier}
+                  onDeleteDossier={handleDeleteDossier}
+                  onBatchAddFromEquipment={handleBatchAddFromEquipment}
+                  onMoveDossierToFolder={handleMoveDossierToFolder}
                 />
               )}
               {active === 'schedule' && (

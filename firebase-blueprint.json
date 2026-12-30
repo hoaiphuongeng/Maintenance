@@ -373,6 +373,128 @@
         "demoSeeded",
         "updatedAt"
       ]
+    },
+    "EquipmentFolder": {
+      "title": "EquipmentFolder",
+      "description": "Folder/group used to organize multiple detailed equipment dossiers together.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "color": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "color", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "EquipmentDossier": {
+      "title": "EquipmentDossier",
+      "description": "Detailed equipment specification profile with attached compressed photos and optional folder grouping.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "equipmentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["HVAC", "Electrical", "Plumbing", "Pool", "PowerFire", "KitchenLaundry", "Structural", "Other"]
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "serialNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "powerSpec": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "dimensions": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "supplier": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "warrantyUntil": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "technicalDetails": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "photos": {
+          "type": "array",
+          "maxItems": 6
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "category", "photos", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -395,6 +517,14 @@
     "/appSettings/{userId}": {
       "schema": { "$ref": "#/entities/AppSettings" },
       "description": "Workspace configuration including resort name, monthly budget target, and alert lead days."
+    },
+    "/equipmentFolders/{folderId}": {
+      "schema": { "$ref": "#/entities/EquipmentFolder" },
+      "description": "User-created folders for grouping multiple equipment dossiers."
+    },
+    "/equipmentDossiers/{dossierId}": {
+      "schema": { "$ref": "#/entities/EquipmentDossier" },
+      "description": "Detailed equipment profiles with technical specifications and attached photos."
     }
   }
 }

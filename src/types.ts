@@ -19,6 +19,7 @@ export type CostType = 'labor' | 'parts' | 'contractor' | 'consumables';
 export type NavSection =
   | 'dashboard'
   | 'equipment'
+  | 'library'
   | 'schedule'
   | 'alerts'
   | 'costs'
@@ -111,6 +112,55 @@ export interface AppSettings {
   demoSeeded: boolean;
   updatedAt?: unknown;
 }
+
+export interface EquipmentFolder {
+  id: string;
+  ownerId: string;
+  name: string;
+  description: string;
+  color: string;
+  sortOrder: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface EquipmentPhoto {
+  id: string;
+  url: string;
+  caption: string;
+  addedAt: string;
+}
+
+export interface EquipmentDossier {
+  id: string;
+  ownerId: string;
+  folderId: string;
+  equipmentId: string;
+  code: string;
+  name: string;
+  category: EquipmentCategory;
+  location: string;
+  manufacturer: string;
+  model: string;
+  serialNumber: string;
+  powerSpec: string;
+  dimensions: string;
+  supplier: string;
+  warrantyUntil: string;
+  technicalDetails: string;
+  photos: EquipmentPhoto[];
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export const FOLDER_COLORS = [
+  { value: '#0F766E', label: 'Xanh ngọc' },
+  { value: '#0284C7', label: 'Xanh dương' },
+  { value: '#2563EB', label: 'Xanh đậm' },
+  { value: '#D97706', label: 'Vàng hổ phách' },
+  { value: '#DC2626', label: 'Đỏ kỹ thuật' },
+  { value: '#475569', label: 'Xám đá' },
+] as const;
 
 export interface AutoAlertItem {
   id: string;

@@ -3,6 +3,7 @@ import {
   BookOpen,
   CalendarDays,
   FileSpreadsheet,
+  FolderOpen,
   LayoutDashboard,
   LogOut,
   Wallet,
@@ -27,6 +28,7 @@ interface SidebarProps {
 const NAV_ITEMS: { id: NavSection; label: string; Icon: typeof LayoutDashboard }[] = [
   { id: 'dashboard', label: 'Tổng quan', Icon: LayoutDashboard },
   { id: 'equipment', label: 'Thiết bị kỹ thuật', Icon: Wrench },
+  { id: 'library', label: 'Hồ sơ & Ảnh TB', Icon: FolderOpen },
   { id: 'schedule', label: 'Lịch bảo dưỡng', Icon: CalendarDays },
   { id: 'alerts', label: 'Cảnh báo lỗi', Icon: AlertTriangle },
   { id: 'costs', label: 'Chi phí bảo trì', Icon: Wallet },
