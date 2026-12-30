@@ -28,10 +28,11 @@ import type {
 import { CATEGORY_LABELS, CATEGORY_OPTIONS } from '../types';
 import {
   currentMonthISO,
-  daysUntil,
   formatDateVN,
   formatVND,
   formatVNDShort,
+  getTaskEndDate,
+  isTaskOverdue,
 } from '../utils/format';
 import { SeverityText, TaskStatusText } from './StatusText';
 
@@ -70,10 +71,7 @@ export function DashboardView({
     const operational = equipment.filter((e) => e.status === 'operational').length;
     const faulted = equipment.filter((e) => e.status === 'broken' || e.status === 'warning').length;
     const openTasks = tasks.filter((t) => t.status !== 'completed');
-    const overdueTasks = openTasks.filter((t) => {
-      const d = daysUntil(t.scheduledDate);
-      return d !== null && d < 0;
-    }).length;
+    const overdueTasks = openTasks.filter((t) => isTaskOverdue(t)).length;
     const openAlerts =
       alerts.filter((a) => a.status !== 'resolved').length +
       autoAlerts.filter((a) => a.severity === 'critical' || a.severity === 'warning').length;
@@ -427,8 +425,9 @@ export function DashboardView({
             {/* Mobile Card List */}
             <div className="md:hidden divide-y divide-slate-100">
               {upcomingTasks.map((t) => {
-                const diff = daysUntil(t.scheduledDate);
-                const overdue = diff !== null && diff < 0;
+                const overdue = isTaskOverdue(t);
+                const end = getTaskEndDate(t);
+                const isMulti = end > t.scheduledDate;
                 return (
                   <button
                     key={t.id}
@@ -443,6 +442,7 @@ export function DashboardView({
                         }`}
                       >
                         {formatDateVN(t.scheduledDate)}
+                        {isMulti ? ` → ${formatDateVN(end)}` : ''}
                       </span>
                       <TaskStatusText status={t.status} overdue={overdue} />
                     </div>
@@ -478,12 +478,16 @@ export function DashboardView({
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
                   {upcomingTasks.map((t) => {
-                    const diff = daysUntil(t.scheduledDate);
-                    const overdue = diff !== null && diff < 0;
+                    const overdue = isTaskOverdue(t);
+                    const end = getTaskEndDate(t);
+                    const isMulti = end > t.scheduledDate;
                     return (
                       <tr key={t.id} className="hover:bg-slate-50/60 transition-colors">
                         <td className="py-3 px-6 font-mono text-xs tabular-nums whitespace-nowrap text-slate-700">
-                          {formatDateVN(t.scheduledDate)}
+                          <div>{formatDateVN(t.scheduledDate)}</div>
+                          {isMulti && (
+                            <div className="text-[11px] text-slate-500">→ {formatDateVN(end)}</div>
+                          )}
                         </td>
                         <td className="py-3 px-4 min-w-[180px]">
                           <div className="font-medium text-slate-900 truncate max-w-[240px]">

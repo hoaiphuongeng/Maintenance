@@ -133,6 +133,10 @@
           "minLength": 8,
           "maxLength": 20
         },
+        "endDate": {
+          "type": "string",
+          "maxLength": 20
+        },
         "completedDate": {
           "type": "string",
           "maxLength": 20

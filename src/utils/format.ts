@@ -104,6 +104,59 @@ export function formatMonthLabel(monthIso: string): string {
   return `T${Number(match[2])}/${match[1]}`;
 }
 
+export function formatShortDayMonth(dateStr: string): string {
+  if (!dateStr) return '—';
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return dateStr;
+  return `${match[3]}/${match[2]}`;
+}
+
+export function getTaskEndDate(task: Pick<MaintenanceTask, 'scheduledDate' | 'endDate'>): string {
+  if (task.endDate && task.endDate >= task.scheduledDate) {
+    return task.endDate.slice(0, 10);
+  }
+  return (task.scheduledDate || '').slice(0, 10);
+}
+
+export function taskCoversDate(
+  task: Pick<MaintenanceTask, 'scheduledDate' | 'endDate'>,
+  targetDate: string
+): boolean {
+  if (!task.scheduledDate || !targetDate) return false;
+  const start = task.scheduledDate.slice(0, 10);
+  const end = getTaskEndDate(task);
+  return targetDate >= start && targetDate <= end;
+}
+
+export function isTaskOverdue(task: Pick<MaintenanceTask, 'scheduledDate' | 'endDate' | 'status'>): boolean {
+  if (task.status === 'completed') return false;
+  const end = getTaskEndDate(task);
+  const diff = daysUntil(end);
+  return diff !== null && diff < 0;
+}
+
+export function durationDaysInclusive(startDate: string, endDate?: string): number {
+  if (!startDate || !/^\d{4}-\d{2}-\d{2}/.test(startDate)) return 1;
+  const safeEnd = endDate && /^\d{4}-\d{2}-\d{2}/.test(endDate) && endDate >= startDate ? endDate : startDate;
+  const [sy, sm, sd] = startDate.slice(0, 10).split('-').map(Number);
+  const [ey, em, ed] = safeEnd.slice(0, 10).split('-').map(Number);
+  const diff = Math.round((Date.UTC(ey, em - 1, ed) - Date.UTC(sy, sm - 1, sd)) / 86400000);
+  return Math.max(1, diff + 1);
+}
+
+export function toISODate(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate()
+  ).padStart(2, '0')}`;
+}
+
+export function getMondayOfWeek(ref: Date): Date {
+  const d = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
+  const dayOffset = (d.getDay() + 6) % 7; // Monday = 0
+  d.setDate(d.getDate() - dayOffset);
+  return d;
+}
+
 export function formatVND(amount: number): string {
   return `${new Intl.NumberFormat('vi-VN').format(Math.round(amount || 0))} đ`;
 }
@@ -224,7 +277,8 @@ export function computeAutoAlerts(
 
   for (const task of tasks) {
     if (task.status !== 'completed' && task.scheduledDate) {
-      const diff = daysUntil(task.scheduledDate);
+      const endDate = getTaskEndDate(task);
+      const diff = daysUntil(endDate);
       if (diff !== null && diff < 0) {
         items.push({
           id: `auto_task_overdue_${task.id}`,
@@ -237,7 +291,7 @@ export function computeAutoAlerts(
           equipmentName: task.equipmentName,
           category: task.category,
           location: task.location,
-          dateRef: task.scheduledDate,
+          dateRef: endDate,
           taskId: task.id,
         });
       } else if (diff !== null && diff >= 0 && diff <= leadDays) {

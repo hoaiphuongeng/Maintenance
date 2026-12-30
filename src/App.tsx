@@ -75,7 +75,7 @@ const SECTION_TITLES: Record<NavSection, { title: string; subtitle: string }> = 
   },
   schedule: {
     title: 'Lịch bảo dưỡng & sửa chữa',
-    subtitle: 'Lập kế hoạch định kỳ theo lịch tháng hoặc danh sách công việc',
+    subtitle: 'Lập kế hoạch có ngày bắt đầu/kết thúc, xem trước theo tuần, tháng hoặc danh sách',
   },
   alerts: {
     title: 'Trung tâm cảnh báo lỗi tự động',
@@ -346,6 +346,7 @@ function MainApp() {
           category: t.category,
           location: cleanStr(t.location, 120),
           scheduledDate: cleanStr(t.scheduledDate, 20),
+          endDate: cleanStr(t.endDate || t.scheduledDate, 20),
           completedDate: cleanStr(t.completedDate, 20),
           assignee: cleanStr(t.assignee, 100),
           status: t.status,
@@ -652,6 +653,7 @@ function MainApp() {
       category: data.category,
       location: cleanStr(data.location, 120),
       scheduledDate: cleanStr(data.scheduledDate, 20) || todayISO(),
+      endDate: cleanStr(data.endDate || data.scheduledDate, 20) || todayISO(),
       completedDate: cleanStr(data.completedDate, 20),
       assignee: cleanStr(data.assignee, 100),
       status: data.status,
@@ -921,6 +923,7 @@ function MainApp() {
           category: row.data.category,
           location: cleanStr(row.data.location, 120),
           scheduledDate: cleanStr(row.data.scheduledDate, 20) || todayISO(),
+          endDate: cleanStr(row.data.endDate || row.data.scheduledDate, 20) || todayISO(),
           completedDate: cleanStr(row.data.completedDate, 20),
           assignee: cleanStr(row.data.assignee, 100),
           status: row.data.status,

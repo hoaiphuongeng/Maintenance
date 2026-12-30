@@ -88,7 +88,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'ownerId', 'equipmentId', 'equipmentCode', 'equipmentName',
           'title', 'type', 'category', 'location', 'scheduledDate',
-          'completedDate', 'assignee', 'status', 'estimatedCost',
+          'endDate', 'completedDate', 'assignee', 'status', 'estimatedCost',
           'actualCost', 'notes', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.ownerId) &&
@@ -100,6 +100,7 @@ service cloud.firestore {
         isValidCategory(data.category) &&
         isValidStr(data.location, 0, 120) &&
         isValidStr(data.scheduledDate, 8, 20) &&
+        (!('endDate' in data) || isValidStr(data.endDate, 0, 20)) &&
         isValidStr(data.completedDate, 0, 20) &&
         isValidStr(data.assignee, 0, 100) &&
         (data.status in ['pending', 'in_progress', 'completed']) &&
@@ -289,7 +290,7 @@ service cloud.firestore {
               // Action: Edit schedule details while active
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'equipmentId', 'equipmentCode', 'equipmentName', 'title',
-                'type', 'category', 'location', 'scheduledDate',
+                'type', 'category', 'location', 'scheduledDate', 'endDate',
                 'assignee', 'status', 'estimatedCost', 'actualCost',
                 'completedDate', 'notes', 'updatedAt'
               ])

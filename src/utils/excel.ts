@@ -187,6 +187,7 @@ export async function parseExcelFile(file: File): Promise<ExcelParseResult> {
       norm.includes('schedule') ||
       norm.includes('task') ||
       firstKeys.includes('cong viec') ||
+      firstKeys.includes('ngay bat dau') ||
       firstKeys.includes('ngay du kien');
 
     const isCostSheet =
@@ -234,7 +235,13 @@ export async function parseExcelFile(file: File): Promise<ExcelParseResult> {
         const equipmentCode = String(getCell(r, ['Ma thiet bi', 'Ma TB', 'Code']) || '').trim();
         if (!title && !equipmentName && !equipmentCode) return;
         const scheduledDate =
-          normalizeDateInput(getCell(r, ['Ngay du kien', 'Ngay thuc hien', 'Scheduled Date', 'Date'])) || todayISO();
+          normalizeDateInput(
+            getCell(r, ['Ngay bat dau', 'Ngay du kien', 'Ngay thuc hien', 'Start Date', 'Scheduled Date', 'Date'])
+          ) || todayISO();
+        const rawEndDate = normalizeDateInput(
+          getCell(r, ['Ngay ket thuc', 'End Date'])
+        );
+        const endDate = rawEndDate && rawEndDate >= scheduledDate ? rawEndDate : scheduledDate;
         const valid = Boolean(title && (equipmentName || equipmentCode));
         tasks.push({
           rowNum: idx + 2,
@@ -249,6 +256,7 @@ export async function parseExcelFile(file: File): Promise<ExcelParseResult> {
             category: parseCategory(getCell(r, ['Hang muc', 'Category'])),
             location: String(getCell(r, ['Khu vuc', 'Location']) || '').trim().slice(0, 120),
             scheduledDate,
+            endDate,
             completedDate: normalizeDateInput(getCell(r, ['Ngay hoan thanh', 'Completed Date'])),
             assignee: String(getCell(r, ['Phu trach', 'Ky thuat vien', 'Assignee']) || '').trim().slice(0, 100),
             status: parseTaskStatus(getCell(r, ['Trang thai', 'Status'])),
@@ -341,7 +349,8 @@ export function downloadExcelTemplate(): void {
       'Loại công việc': 'Bảo dưỡng định kỳ',
       'Hạng mục': 'Điều hòa / HVAC',
       'Khu vực': 'Khối Khách Sạn Chính',
-      'Ngày dự kiến': '2027-01-14',
+      'Ngày bắt đầu': '2027-01-14',
+      'Ngày kết thúc': '2027-01-15',
       'Phụ trách': 'Nguyễn Minh Tuấn',
       'Trạng thái': 'Chờ thực hiện',
       'Dự toán (VND)': 3500000,
@@ -355,7 +364,8 @@ export function downloadExcelTemplate(): void {
       'Loại công việc': 'Kiểm tra an toàn',
       'Hạng mục': 'Hồ bơi & Xử lý nước',
       'Khu vực': 'Hồ Bơi Vô Cực',
-      'Ngày dự kiến': '2026-12-31',
+      'Ngày bắt đầu': '2026-12-31',
+      'Ngày kết thúc': '2026-12-31',
       'Phụ trách': 'Trần Quốc Bảo',
       'Trạng thái': 'Chờ thực hiện',
       'Dự toán (VND)': 1200000,
@@ -366,7 +376,7 @@ export function downloadExcelTemplate(): void {
   const wsTask = XLSX.utils.json_to_sheet(taskData);
   wsTask['!cols'] = [
     { wch: 14 }, { wch: 30 }, { wch: 36 }, { wch: 20 }, { wch: 22 },
-    { wch: 22 }, { wch: 14 }, { wch: 18 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 30 },
+    { wch: 22 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 30 },
   ];
   XLSX.utils.book_append_sheet(wb, wsTask, 'LichBaoTri');
 
@@ -425,7 +435,8 @@ export function exportFullReportExcel(
     'Loại': TASK_TYPE_LABELS[t.type],
     'Hạng mục': CATEGORY_LABELS[t.category],
     'Khu vực': t.location,
-    'Ngày dự kiến': t.scheduledDate,
+    'Ngày bắt đầu': t.scheduledDate,
+    'Ngày kết thúc': t.endDate || t.scheduledDate,
     'Ngày hoàn thành': t.completedDate,
     'Phụ trách': t.assignee,
     'Trạng thái': TASK_STATUS_LABELS[t.status],

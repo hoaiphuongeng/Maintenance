@@ -57,6 +57,7 @@ export interface MaintenanceTask {
   category: EquipmentCategory;
   location: string;
   scheduledDate: string;
+  endDate?: string;
   completedDate: string;
   assignee: string;
   status: TaskStatus;
