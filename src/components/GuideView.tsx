@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Check, Copy, Database, ExternalLink, Github, Settings } from 'lucide-react';
+import { Check, Copy, Database, ExternalLink, Github, Settings, Smartphone } from 'lucide-react';
 import { FIREBASE_CONSOLE_INFO } from '../firebase';
 import type { AppSettings } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface GuideViewProps {
   settings: AppSettings | null;
@@ -68,8 +69,26 @@ export function GuideView({ settings, onSaveSettings }: GuideViewProps) {
 
   return (
     <div className="space-y-6 max-w-4xl">
+      {/* Mobile PWA Install Card */}
+      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Smartphone className="w-5 h-5 text-[#0F766E]" />
+            <h2 className="text-base font-bold font-display text-slate-900">
+              Cài đặt ứng dụng trên điện thoại (PWA)
+            </h2>
+          </div>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Đưa ResortCare ra màn hình chính iPhone hoặc Android để mở toàn màn hình, thao tác nhanh bằng một tay và hỗ trợ bộ nhớ đệm khi sóng yếu.
+          </p>
+        </div>
+        <div className="shrink-0">
+          <PWAInstallButton variant="card" />
+        </div>
+      </section>
+
       {/* Workspace Settings */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6">
+      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
         <div className="flex items-center gap-2.5 mb-4">
           <Settings className="w-5 h-5 text-[#0F766E]" />
           <h2 className="text-base font-bold font-display text-slate-900">

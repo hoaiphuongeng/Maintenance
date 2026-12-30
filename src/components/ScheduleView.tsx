@@ -85,6 +85,7 @@ export function ScheduleView({
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
+  const [selectedDay, setSelectedDay] = useState<string>(todayISO());
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<MaintenanceTask | null>(null);
@@ -292,13 +293,13 @@ export function ScheduleView({
   return (
     <div className="space-y-5">
       {/* Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
             <button
               type="button"
               onClick={() => setViewMode('list')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 min-h-[38px] text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 viewMode === 'list'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -310,7 +311,7 @@ export function ScheduleView({
             <button
               type="button"
               onClick={() => setViewMode('calendar')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 min-h-[38px] text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                 viewMode === 'calendar'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -322,12 +323,12 @@ export function ScheduleView({
           </div>
 
           {viewMode === 'list' && (
-            <>
+            <div className="grid grid-cols-2 sm:flex gap-2.5 sm:gap-3">
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
                 aria-label="Lọc theo trạng thái"
-                className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
+                className="w-full sm:w-auto px-3 py-2 min-h-[42px] text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
               >
                 <option value="all">Tất cả trạng thái</option>
                 <option value="overdue">Quá hạn</option>
@@ -339,7 +340,7 @@ export function ScheduleView({
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
                 aria-label="Lọc theo loại công việc"
-                className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
+                className="w-full sm:w-auto px-3 py-2 min-h-[42px] text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
               >
                 <option value="all">Tất cả loại hình</option>
                 {(Object.keys(TASK_TYPE_LABELS) as TaskType[]).map((t) => (
@@ -348,14 +349,14 @@ export function ScheduleView({
                   </option>
                 ))}
               </select>
-            </>
+            </div>
           )}
         </div>
 
         <button
           type="button"
           onClick={() => openCreate()}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] w-full sm:w-auto text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Tạo lịch bảo dưỡng
@@ -364,117 +365,217 @@ export function ScheduleView({
 
       {/* Calendar Mode */}
       {viewMode === 'calendar' ? (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
-            <h2 className="text-base font-bold font-display text-slate-900">{monthLabel}</h2>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1))
-                }
-                aria-label="Tháng trước"
-                className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const n = new Date();
-                  setMonthCursor(new Date(n.getFullYear(), n.getMonth(), 1));
-                }}
-                className="px-3 py-1.5 text-xs font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer"
-              >
-                Hôm nay
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1))
-                }
-                aria-label="Tháng sau"
-                className="p-2 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+        <div className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+              <h2 className="text-sm sm:text-base font-bold font-display text-slate-900">
+                {monthLabel}
+              </h2>
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1))
+                  }
+                  aria-label="Tháng trước"
+                  className="p-2 min-w-[38px] min-h-[38px] flex items-center justify-center text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const n = new Date();
+                    setMonthCursor(new Date(n.getFullYear(), n.getMonth(), 1));
+                    setSelectedDay(todayISO());
+                  }}
+                  className="px-2.5 sm:px-3 min-h-[38px] text-xs font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer"
+                >
+                  Hôm nay
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1))
+                  }
+                  aria-label="Tháng sau"
+                  className="p-2 min-w-[38px] min-h-[38px] flex items-center justify-center text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50/70">
+              {WEEKDAYS.map((w) => (
+                <div key={w} className="py-2 text-center text-[11px] sm:text-xs font-semibold text-slate-500">
+                  {w}
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-7 divide-x divide-y divide-slate-100">
+              {calendarDays.map((cell) => {
+                const items = tasksByDate.get(cell.dateStr) || [];
+                const isToday = cell.dateStr === today;
+                const isSelected = cell.dateStr === selectedDay;
+                return (
+                  <div
+                    key={cell.dateStr}
+                    onClick={() => setSelectedDay(cell.dateStr)}
+                    className={`min-h-[58px] sm:min-h-[110px] p-1 sm:p-2 transition-colors ${
+                      cell.inMonth ? 'bg-white' : 'bg-slate-50/50 text-slate-400'
+                    } ${isSelected ? 'ring-2 ring-inset ring-[#0F766E]/60 sm:ring-0' : ''} cursor-pointer sm:cursor-default`}
+                  >
+                    <div className="flex items-center justify-between mb-1 sm:mb-1.5">
+                      <span
+                        className={`text-[11px] sm:text-xs font-mono tabular-nums ${
+                          isToday
+                            ? 'text-white bg-[#0F766E] px-1.5 py-0.5 rounded font-semibold'
+                            : 'font-medium pl-0.5'
+                        }`}
+                      >
+                        {cell.day}
+                      </span>
+                      {cell.inMonth && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openCreate(cell.dateStr);
+                          }}
+                          title="Thêm lịch vào ngày này"
+                          className="hidden sm:inline-block text-slate-300 hover:text-[#0F766E] text-xs leading-none p-0.5 cursor-pointer"
+                        >
+                          +
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Mobile compact dot markers */}
+                    {items.length > 0 && (
+                      <div className="flex sm:hidden flex-wrap gap-1 px-0.5 pt-0.5">
+                        {items.slice(0, 4).map((t) => {
+                          const overdue =
+                            t.status !== 'completed' &&
+                            (daysUntil(t.scheduledDate) ?? 0) < 0;
+                          const dotCls =
+                            t.status === 'completed'
+                              ? 'bg-emerald-500'
+                              : overdue
+                                ? 'bg-red-500'
+                                : 'bg-[#0F766E]';
+                          return (
+                            <span
+                              key={t.id}
+                              className={`w-2 h-2 rounded-full ${dotCls}`}
+                            />
+                          );
+                        })}
+                        {items.length > 4 && (
+                          <span className="text-[9px] text-slate-500 leading-none">+</span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Desktop/Tablet task chips */}
+                    <div className="hidden sm:block space-y-1">
+                      {items.slice(0, 3).map((t) => {
+                        const overdue =
+                          t.status !== 'completed' &&
+                          (daysUntil(t.scheduledDate) ?? 0) < 0;
+                        const bgCls =
+                          t.status === 'completed'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : overdue
+                              ? 'bg-red-50 text-red-800 border-red-200'
+                              : 'bg-teal-50 text-teal-900 border-teal-200';
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() =>
+                              t.status === 'completed' ? openEdit(t) : openComplete(t)
+                            }
+                            className={`w-full text-left text-[11px] leading-tight px-1.5 py-1 rounded border truncate cursor-pointer ${bgCls}`}
+                            title={`${t.title} — ${t.equipmentName}`}
+                          >
+                            {t.equipmentCode || t.equipmentName}
+                          </button>
+                        );
+                      })}
+                      {items.length > 3 && (
+                        <p className="text-[10px] text-slate-500 pl-1">
+                          +{items.length - 3} lịch khác
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50/70">
-            {WEEKDAYS.map((w) => (
-              <div key={w} className="py-2 text-center text-xs font-semibold text-slate-500">
-                {w}
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-7 divide-x divide-y divide-slate-100">
-            {calendarDays.map((cell) => {
-              const items = tasksByDate.get(cell.dateStr) || [];
-              const isToday = cell.dateStr === today;
-              return (
-                <div
-                  key={cell.dateStr}
-                  className={`min-h-[110px] p-2 ${
-                    cell.inMonth ? 'bg-white' : 'bg-slate-50/50 text-slate-400'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span
-                      className={`text-xs font-mono tabular-nums ${
-                        isToday
-                          ? 'text-white bg-[#0F766E] px-1.5 py-0.5 rounded font-semibold'
-                          : 'font-medium'
-                      }`}
-                    >
-                      {cell.day}
-                    </span>
-                    {cell.inMonth && (
-                      <button
-                        type="button"
-                        onClick={() => openCreate(cell.dateStr)}
-                        title="Thêm lịch vào ngày này"
-                        className="text-slate-300 hover:text-[#0F766E] text-xs leading-none p-0.5 cursor-pointer"
-                      >
-                        +
-                      </button>
-                    )}
-                  </div>
-                  <div className="space-y-1">
-                    {items.slice(0, 3).map((t) => {
-                      const overdue =
-                        t.status !== 'completed' &&
-                        (daysUntil(t.scheduledDate) ?? 0) < 0;
-                      const bgCls =
-                        t.status === 'completed'
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                          : overdue
-                            ? 'bg-red-50 text-red-800 border-red-200'
-                            : 'bg-teal-50 text-teal-900 border-teal-200';
-                      return (
+          {/* Mobile Selected Day Agenda */}
+          <div className="sm:hidden bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+              <p className="text-sm font-bold font-display text-slate-900 tabular-nums">
+                Ngày {formatDateVN(selectedDay)}
+              </p>
+              <button
+                type="button"
+                onClick={() => openCreate(selectedDay)}
+                className="inline-flex items-center gap-1 px-2.5 min-h-[36px] text-xs font-semibold text-[#0F766E] border border-[#0F766E]/30 rounded-lg cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Thêm lịch
+              </button>
+            </div>
+            {(tasksByDate.get(selectedDay) || []).length === 0 ? (
+              <p className="px-4 py-6 text-center text-xs text-slate-400">
+                Không có lịch bảo dưỡng nào trong ngày này.
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {(tasksByDate.get(selectedDay) || []).map((t) => {
+                  const overdue =
+                    t.status !== 'completed' && (daysUntil(t.scheduledDate) ?? 0) < 0;
+                  return (
+                    <div key={t.id} className="p-4 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-slate-900 leading-snug">
+                            {t.equipmentName}
+                          </p>
+                          <p className="text-xs text-slate-600 mt-0.5">{t.title}</p>
+                        </div>
+                        <TaskStatusText status={t.status} overdue={overdue} />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {t.status !== 'completed' && (
+                          <button
+                            type="button"
+                            onClick={() => openComplete(t)}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                            Hoàn thành
+                          </button>
+                        )}
                         <button
-                          key={t.id}
                           type="button"
-                          onClick={() =>
-                            t.status === 'completed' ? openEdit(t) : openComplete(t)
-                          }
-                          className={`w-full text-left text-[11px] leading-tight px-1.5 py-1 rounded border truncate cursor-pointer ${bgCls}`}
-                          title={`${t.title} — ${t.equipmentName}`}
+                          onClick={() => openEdit(t)}
+                          className="inline-flex items-center justify-center gap-1 min-h-[40px] px-3 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg cursor-pointer"
                         >
-                          {t.equipmentCode || t.equipmentName}
+                          <Edit3 className="w-3.5 h-3.5" />
+                          Sửa
                         </button>
-                      );
-                    })}
-                    {items.length > 3 && (
-                      <p className="text-[10px] text-slate-500 pl-1">
-                        +{items.length - 3} lịch khác
-                      </p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       ) : (
@@ -485,8 +586,83 @@ export function ScheduleView({
               Chưa có lịch bảo dưỡng nào phù hợp với bộ lọc.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <>
+              {/* Mobile Card List */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {filtered.map((t) => {
+                  const diff = daysUntil(t.scheduledDate);
+                  const overdue = t.status !== 'completed' && diff !== null && diff < 0;
+                  return (
+                    <div key={t.id} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 text-xs">
+                            <span
+                              className={`font-mono tabular-nums ${
+                                overdue ? 'text-red-700 font-semibold' : 'text-slate-600'
+                              }`}
+                            >
+                              {formatDateVN(t.scheduledDate)}
+                            </span>
+                            {t.equipmentCode && (
+                              <span className="font-mono text-slate-400">· {t.equipmentCode}</span>
+                            )}
+                          </div>
+                          <p className="text-sm font-semibold text-slate-900 mt-0.5 leading-snug">
+                            {t.equipmentName}
+                          </p>
+                          <p className="text-xs text-slate-600 mt-0.5">{t.title}</p>
+                        </div>
+                        <TaskStatusText status={t.status} overdue={overdue} />
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                        <span className="truncate">
+                          {TASK_TYPE_LABELS[t.type]} · {t.assignee || 'Chưa phân công'}
+                        </span>
+                        <span className="font-mono tabular-nums text-slate-700 shrink-0">
+                          {formatVND(t.actualCost > 0 ? t.actualCost : t.estimatedCost)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-0.5">
+                        {t.status !== 'completed' && (
+                          <button
+                            type="button"
+                            onClick={() => openComplete(t)}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                            Hoàn thành
+                          </button>
+                        )}
+                        {t.status !== 'completed' && (
+                          <button
+                            type="button"
+                            onClick={() => openEdit(t)}
+                            className="inline-flex items-center justify-center gap-1 min-h-[40px] px-3 text-xs font-medium text-sky-700 border border-slate-200 hover:bg-sky-50 rounded-lg cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            Sửa
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onDeleteTask(t)}
+                          aria-label="Xóa lịch"
+                          className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] px-2.5 text-xs font-medium text-red-700 border border-slate-200 hover:bg-red-50 rounded-lg cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
                     <th className="py-2.5 px-6 whitespace-nowrap">Ngày dự kiến</th>
@@ -585,6 +761,7 @@ export function ScheduleView({
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       )}
@@ -761,14 +938,14 @@ export function ScheduleView({
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg cursor-pointer"
+              className="flex-1 sm:flex-none px-4 min-h-[44px] text-sm font-medium text-slate-700 border border-slate-300 rounded-lg cursor-pointer"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 rounded-lg cursor-pointer"
+              className="flex-1 sm:flex-none px-4 min-h-[44px] text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 rounded-lg cursor-pointer"
             >
               {saving ? 'Đang lưu...' : 'Lưu lịch bảo dưỡng'}
             </button>
@@ -855,14 +1032,14 @@ export function ScheduleView({
             <button
               type="button"
               onClick={() => setCompletingTask(null)}
-              className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg cursor-pointer"
+              className="flex-1 sm:flex-none px-4 min-h-[44px] text-sm font-medium text-slate-700 border border-slate-300 rounded-lg cursor-pointer"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 rounded-lg cursor-pointer"
+              className="flex-1 sm:flex-none px-4 min-h-[44px] text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 rounded-lg cursor-pointer"
             >
               {saving ? 'Đang cập nhật...' : 'Hoàn thành & đồng bộ'}
             </button>

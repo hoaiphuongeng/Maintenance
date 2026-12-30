@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { NavSection } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SidebarProps {
   active: NavSection;
@@ -103,7 +104,8 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className="p-4 border-t border-slate-200 shrink-0">
+      <div className="p-4 border-t border-slate-200 shrink-0 space-y-3 pb-safe">
+        <PWAInstallButton variant="sidebar" />
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-slate-900 truncate">
@@ -116,7 +118,7 @@ export function Sidebar({
             onClick={onSignOut}
             title="Đăng xuất"
             aria-label="Đăng xuất"
-            className="p-2 text-slate-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors shrink-0 cursor-pointer"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors shrink-0 cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
           </button>

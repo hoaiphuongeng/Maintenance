@@ -200,15 +200,15 @@ export function CostsView({
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
           <select
             value={filterMonth}
             onChange={(e) => setFilterMonth(e.target.value)}
             aria-label="Lọc theo tháng"
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
+            className="w-full sm:w-auto px-3 py-2 min-h-[42px] text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
           >
-            <option value="all">Tất cả các tháng</option>
+            <option value="all">Tất cả tháng</option>
             {months.map((m) => (
               <option key={m} value={m}>
                 {formatMonthLabel(m)}
@@ -220,7 +220,7 @@ export function CostsView({
             value={filterCat}
             onChange={(e) => setFilterCat(e.target.value)}
             aria-label="Lọc theo hạng mục"
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
+            className="w-full sm:w-auto px-3 py-2 min-h-[42px] text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
           >
             <option value="all">Tất cả hạng mục</option>
             {CATEGORY_OPTIONS.map((c) => (
@@ -231,11 +231,11 @@ export function CostsView({
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={onExportExcel}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-3.5 min-h-[44px] text-sm font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap cursor-pointer"
           >
             <Download className="w-4 h-4" />
             Xuất Excel
@@ -243,7 +243,7 @@ export function CostsView({
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-lg whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-lg whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Ghi nhận chi phí
@@ -252,38 +252,41 @@ export function CostsView({
       </div>
 
       {/* Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500">Tổng chi thực tế</p>
-          <p className="text-xl font-bold font-mono text-slate-900 tabular-nums mt-2">
-            {formatVND(summary.totalActual)}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
+          <p className="text-[11px] sm:text-xs font-medium text-slate-500">Tổng chi thực tế</p>
+          <p className="text-base sm:text-xl font-bold font-mono text-slate-900 tabular-nums mt-1.5 sm:mt-2 truncate">
+            <span className="sm:hidden">{formatVNDShort(summary.totalActual)}</span>
+            <span className="hidden sm:inline">{formatVND(summary.totalActual)}</span>
           </p>
-          <p className="text-xs text-slate-500 mt-1 tabular-nums">{filtered.length} chứng từ</p>
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-1 tabular-nums">{filtered.length} chứng từ</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500">Tổng dự toán hạng mục</p>
-          <p className="text-xl font-bold font-mono text-slate-900 tabular-nums mt-2">
-            {formatVND(summary.totalBudget)}
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
+          <p className="text-[11px] sm:text-xs font-medium text-slate-500">Tổng dự toán</p>
+          <p className="text-base sm:text-xl font-bold font-mono text-slate-900 tabular-nums mt-1.5 sm:mt-2 truncate">
+            <span className="sm:hidden">{formatVNDShort(summary.totalBudget)}</span>
+            <span className="hidden sm:inline">{formatVND(summary.totalBudget)}</span>
           </p>
-          <p className="text-xs text-slate-500 mt-1">Theo các khoản mục đã lập</p>
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-1">Theo khoản mục</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500">Chênh lệch so với dự toán</p>
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
+          <p className="text-[11px] sm:text-xs font-medium text-slate-500">Chênh lệch DT</p>
           <p
-            className={`text-xl font-bold font-mono tabular-nums mt-2 ${
+            className={`text-base sm:text-xl font-bold font-mono tabular-nums mt-1.5 sm:mt-2 truncate ${
               summary.variance > 0 ? 'text-red-700' : 'text-emerald-700'
             }`}
           >
             {summary.variance > 0 ? '+' : ''}
-            {formatVND(summary.variance)}
+            <span className="sm:hidden">{formatVNDShort(summary.variance)}</span>
+            <span className="hidden sm:inline">{formatVND(summary.variance)}</span>
           </p>
-          <p className="text-xs text-slate-500 mt-1">
-            {summary.variance > 0 ? 'Vượt dự toán' : 'Trong phạm vi kiểm soát'}
+          <p className="text-[11px] sm:text-xs text-slate-500 mt-1">
+            {summary.variance > 0 ? 'Vượt dự toán' : 'Trong tầm KS'}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium text-slate-500">Định mức tháng</p>
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1">
+            <p className="text-[11px] sm:text-xs font-medium text-slate-500">Định mức tháng</p>
             <button
               type="button"
               onClick={() => {
@@ -296,37 +299,38 @@ export function CostsView({
             </button>
           </div>
           {editingBudget ? (
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-2 flex items-center gap-1.5">
               <input
                 type="number"
                 min={0}
                 step={1000000}
                 value={budgetDraft}
                 onChange={(e) => setBudgetDraft(Number(e.target.value) || 0)}
-                className="w-full px-2.5 py-1.5 text-sm font-mono tabular-nums border border-slate-300 rounded-lg"
+                className="w-full min-w-0 px-2 py-1.5 text-sm font-mono tabular-nums border border-slate-300 rounded-lg"
               />
               <button
                 type="button"
                 onClick={handleSaveBudget}
-                className="px-3 py-1.5 text-xs font-semibold text-white bg-[#0F766E] rounded-lg whitespace-nowrap cursor-pointer"
+                className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold text-white bg-[#0F766E] rounded-lg whitespace-nowrap cursor-pointer"
               >
                 Lưu
               </button>
             </div>
           ) : (
             <>
-              <p className="text-xl font-bold font-mono text-slate-900 tabular-nums mt-2">
-                {formatVND(monthlyBudget)}
+              <p className="text-base sm:text-xl font-bold font-mono text-slate-900 tabular-nums mt-1.5 sm:mt-2 truncate">
+                <span className="sm:hidden">{formatVNDShort(monthlyBudget)}</span>
+                <span className="hidden sm:inline">{formatVND(monthlyBudget)}</span>
               </p>
-              <p className="text-xs text-slate-500 mt-1">Mục tiêu ngân sách bảo trì / tháng</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-1">Ngân sách / tháng</p>
             </>
           )}
         </div>
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        <section className="xl:col-span-8 bg-white border border-slate-200 rounded-xl p-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6">
+        <section className="xl:col-span-8 bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
           <h2 className="text-base font-bold font-display text-slate-900 mb-1">
             Dự toán so với Thực tế theo hạng mục
           </h2>
@@ -336,7 +340,7 @@ export function CostsView({
               Chưa có dữ liệu chi phí.
             </div>
           ) : (
-            <div className="h-72 w-full">
+            <div className="h-56 sm:h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={summary.byCat} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
@@ -360,7 +364,7 @@ export function CostsView({
           )}
         </section>
 
-        <section className="xl:col-span-4 bg-white border border-slate-200 rounded-xl p-6 flex flex-col">
+        <section className="xl:col-span-4 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-col">
           <h2 className="text-base font-bold font-display text-slate-900 mb-1">
             Cơ cấu theo loại chi phí
           </h2>
@@ -414,12 +418,42 @@ export function CostsView({
       {/* Category Breakdown Table */}
       {summary.byCat.length > 0 && (
         <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200">
+          <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200">
             <h2 className="text-base font-bold font-display text-slate-900">
               Tổng hợp theo từng hạng mục bảo trì
             </h2>
           </div>
-          <div className="overflow-x-auto">
+
+          {/* Mobile Category Summary Cards */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {summary.byCat.map((row) => {
+              const pct = row.budget > 0 ? Math.round((row.actual / row.budget) * 100) : 0;
+              return (
+                <div key={row.category} className="p-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-900 truncate">{row.fullLabel}</p>
+                    <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                      {row.count} khoản · Dự toán {formatVNDShort(row.budget)}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-sm font-mono font-semibold text-slate-900 tabular-nums">
+                      {formatVNDShort(row.actual)}
+                    </p>
+                    <p
+                      className={`text-xs font-mono font-medium tabular-nums ${
+                        pct > 100 ? 'text-red-700' : 'text-emerald-700'
+                      }`}
+                    >
+                      {row.budget > 0 ? `${pct}%` : '—'}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
@@ -463,7 +497,7 @@ export function CostsView({
 
       {/* Detailed Ledger */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200">
           <h2 className="text-base font-bold font-display text-slate-900">
             Sổ chi phí bảo trì chi tiết
           </h2>
@@ -473,7 +507,55 @@ export function CostsView({
             Chưa có khoản chi phí nào trong kỳ đã chọn.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filtered.map((c) => (
+                <div key={c.id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-mono text-slate-500 tabular-nums">
+                        {formatDateVN(c.date)}
+                        {c.equipmentCode ? ` · ${c.equipmentCode}` : ''}
+                      </p>
+                      <p className="text-sm font-semibold text-slate-900 mt-0.5 leading-snug">
+                        {c.description}
+                      </p>
+                    </div>
+                    <p className="text-sm font-mono font-bold text-slate-900 tabular-nums shrink-0">
+                      {formatVNDShort(c.amount)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <span>
+                      {CATEGORY_LABELS[c.category]} · {COST_TYPE_LABELS[c.costType]}
+                    </span>
+                    <span className="truncate">{c.vendor || 'Nội bộ'}</span>
+                  </div>
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(c)}
+                      className="inline-flex items-center justify-center gap-1 min-h-[38px] px-3 text-xs font-medium text-sky-700 border border-slate-200 hover:bg-sky-50 rounded-lg cursor-pointer"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      Sửa
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteCost(c)}
+                      className="inline-flex items-center justify-center gap-1 min-h-[38px] px-3 text-xs font-medium text-red-700 border border-slate-200 hover:bg-red-50 rounded-lg cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Xóa
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
@@ -543,6 +625,7 @@ export function CostsView({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
 
@@ -685,14 +768,14 @@ export function CostsView({
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg cursor-pointer"
+              className="flex-1 sm:flex-none px-4 min-h-[44px] text-sm font-medium text-slate-700 border border-slate-300 rounded-lg cursor-pointer"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 rounded-lg cursor-pointer"
+              className="flex-1 sm:flex-none px-4 min-h-[44px] text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 rounded-lg cursor-pointer"
             >
               {saving ? 'Đang lưu...' : 'Lưu khoản chi'}
             </button>
