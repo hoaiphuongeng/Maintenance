@@ -4,7 +4,6 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDoc,
   limit,
   onSnapshot,
   query,
@@ -46,8 +45,10 @@ import {
   todayISO,
 } from './utils/format';
 import { AlertsView } from './components/AlertsView';
+import { AppUpdateBanner } from './components/AppUpdateBanner';
 import { CostsView } from './components/CostsView';
 import { DashboardView } from './components/DashboardView';
+import { useAutoUpdate } from './hooks/useAutoUpdate';
 import { EquipmentLibraryView } from './components/EquipmentLibraryView';
 import { EquipmentView } from './components/EquipmentView';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -102,6 +103,7 @@ function MainApp() {
   const [active, setActive] = useState<NavSection>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
+  const appUpdate = useAutoUpdate();
 
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [folders, setFolders] = useState<EquipmentFolder[]>([]);
@@ -275,8 +277,9 @@ function MainApp() {
     );
 
     const settingsRef = doc(db, 'appSettings', uid);
-    getDoc(settingsRef)
-      .then((snap) => {
+    const unsubSettings = onSnapshot(
+      settingsRef,
+      (snap) => {
         if (snap.exists()) {
           setSettings(snap.data() as AppSettings);
         } else {
@@ -288,8 +291,9 @@ function MainApp() {
             demoSeeded: false,
           });
         }
-      })
-      .catch((err) => handleFirestoreError(err, OperationType.GET, `appSettings/${uid}`));
+      },
+      (err) => handleFirestoreError(err, OperationType.GET, `appSettings/${uid}`)
+    );
 
     return () => {
       unsubEq();
@@ -298,6 +302,7 @@ function MainApp() {
       unsubCost();
       unsubFolders();
       unsubDossiers();
+      unsubSettings();
     };
   }, [authReady, uid, emailVerified]);
 
@@ -1265,6 +1270,7 @@ function MainApp() {
         onExportExcel={() => exportFullReportExcel(equipment, tasks, alerts, costs)}
       />
       <OfflineBanner />
+      <AppUpdateBanner update={appUpdate} />
 
       {/* Transient Toast */}
       {toast && (

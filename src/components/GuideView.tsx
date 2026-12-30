@@ -1,5 +1,15 @@
-import { useState } from 'react';
-import { Check, Copy, Database, ExternalLink, Github, Settings, Smartphone } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  Check,
+  Cloud,
+  Copy,
+  Database,
+  ExternalLink,
+  Github,
+  RefreshCw,
+  Settings,
+  Smartphone,
+} from 'lucide-react';
 import { FIREBASE_CONSOLE_INFO } from '../firebase';
 import type { AppSettings } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -48,6 +58,13 @@ export function GuideView({ settings, onSaveSettings }: GuideViewProps) {
   const [alertLeadDays, setAlertLeadDays] = useState(settings?.alertLeadDays || 7);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState('');
+
+  useEffect(() => {
+    if (!settings) return;
+    setResortName(settings.resortName || 'Resort Kỹ Thuật');
+    setMonthlyBudget(settings.monthlyBudget || 80000000);
+    setAlertLeadDays(settings.alertLeadDays || 7);
+  }, [settings?.resortName, settings?.monthlyBudget, settings?.alertLeadDays]);
 
   const handleSubmitSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -246,6 +263,49 @@ npm run build     # Build thư mục dist/ cho Vercel hoặc Netlify`}
 
         <p className="text-xs text-slate-500 leading-relaxed">
           Lưu ý bảo mật: Hãy rà soát lại file <code className="font-mono">firestore.rules</code> và kiểm tra danh sách email quản trị trước khi chia sẻ ứng dụng rộng rãi cho nhiều phòng ban.
+        </p>
+      </section>
+
+      {/* Cloudflare Pages Auto-Deploy Guide */}
+      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Cloud className="w-5 h-5 text-[#0F766E]" />
+            <h2 className="text-base font-bold font-display text-slate-900">
+              3. Tự động cập nhật Cloudflare Pages khi đẩy lên GitHub
+            </h2>
+          </div>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-semibold font-mono">
+            <RefreshCw className="w-3 h-3" />
+            Bản hiện tại: {typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : 'dev'}
+          </span>
+        </div>
+
+        <p className="text-sm text-slate-600 leading-relaxed">
+          Dự án đã cấu hình sẵn workflow <code className="font-mono text-xs bg-slate-100 px-1 rounded">.github/workflows/cloudflare-deploy.yml</code>, file <code className="font-mono text-xs bg-slate-100 px-1 rounded">public/_headers</code> và <code className="font-mono text-xs bg-slate-100 px-1 rounded">version.json</code>. Mỗi khi bạn đẩy code mới lên nhánh <code className="font-mono text-xs bg-slate-100 px-1 rounded">main</code> trên GitHub, Cloudflare Pages sẽ tự động build & phát hành, đồng thời tất cả thiết bị đang đăng nhập sẽ tự nhận bản cập nhật mới và đồng bộ dữ liệu Firestore tức thì.
+        </p>
+
+        <ol className="list-decimal list-inside text-sm text-slate-700 space-y-2 leading-relaxed">
+          <li>
+            Trong <strong>Cloudflare Dashboard → Workers & Pages → Create → Pages</strong>, tạo dự án (hoặc kết nối trực tiếp repo GitHub với Build command <code className="font-mono text-xs bg-slate-100 px-1 rounded">npm run build</code> và Output directory <code className="font-mono text-xs bg-slate-100 px-1 rounded">dist</code>).
+          </li>
+          <li>
+            Nếu dùng GitHub Actions tự động triển khai, vào <strong>GitHub Repo → Settings → Secrets and variables → Actions</strong> và thêm 3 Secret bên dưới.
+          </li>
+          <li>
+            Vào <strong>Firebase Console → Authentication → Settings → Authorized domains</strong>, thêm tên miền <code className="font-mono text-xs bg-slate-100 px-1 rounded">*.pages.dev</code> (hoặc tên miền riêng Cloudflare) để đăng nhập Google hoạt động bình thường.
+          </li>
+        </ol>
+
+        <CopyBlock
+          label="3 GitHub Actions Secrets cần khai báo"
+          code={`CLOUDFLARE_API_TOKEN=      # API Token có quyền Cloudflare Pages: Edit
+CLOUDFLARE_ACCOUNT_ID=     # Account ID ở góc phải Cloudflare Dashboard
+CLOUDFLARE_PROJECT_NAME=   # Tên dự án Cloudflare Pages của bạn`}
+        />
+
+        <p className="text-xs text-slate-500 leading-relaxed">
+          Dữ liệu nghiệp vụ (thiết bị, hồ sơ ảnh, lịch bảo dưỡng, cảnh báo, chi phí, cài đặt) luôn tự động đồng bộ thời gian thực qua Firestore đến mọi thiết bị đang đăng nhập mà không cần tải lại trang.
         </p>
       </section>
     </div>
