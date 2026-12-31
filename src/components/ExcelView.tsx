@@ -92,25 +92,30 @@ export function ExcelView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Top 2 Action Panels */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
-        <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-col justify-between">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+        <section className="rounded-[24px] p-5 sm:p-6 flex flex-col justify-between bg-gradient-to-br from-[#FF9500]/[0.12] via-white to-white shadow-[0_10px_28px_-12px_rgba(255,149,0,0.22),0_2px_6px_rgba(15,23,42,0.03)] border border-[#FF9500]/20">
           <div>
-            <h2 className="text-base font-bold font-display text-slate-900">
-              1. Tải file mẫu Excel chuẩn
-            </h2>
-            <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
-              File mẫu gồm 3 sheet: <strong className="font-mono text-xs">ThietBi</strong>,{' '}
-              <strong className="font-mono text-xs">LichBaoTri</strong> và{' '}
-              <strong className="font-mono text-xs">ChiPhi</strong> kèm sẵn dòng ví dụ đúng định dạng.
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#FF9500] to-[#FBBF24] shadow-[0_6px_16px_-6px_rgba(255,149,0,0.55)] flex items-center justify-center shrink-0">
+                <Download className="w-5 h-5 text-white" />
+              </div>
+              <h2 className="text-base font-bold font-display text-slate-900">
+                1. Tải file mẫu Excel chuẩn
+              </h2>
+            </div>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              File mẫu gồm 3 sheet: <strong className="font-mono text-xs text-slate-900">ThietBi</strong>,{' '}
+              <strong className="font-mono text-xs text-slate-900">LichBaoTri</strong> và{' '}
+              <strong className="font-mono text-xs text-slate-900">ChiPhi</strong> kèm sẵn dòng ví dụ đúng định dạng.
             </p>
           </div>
           <div className="mt-5">
             <button
               type="button"
               onClick={downloadExcelTemplate}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-sm font-semibold text-[#0F766E] border border-[#0F766E]/35 hover:bg-teal-50 rounded-lg transition-colors cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-sm font-semibold text-white bg-gradient-to-b from-[#FF9F0A] to-[#FF9500] hover:from-[#FF9500] hover:to-[#E08600] rounded-full shadow-[0_6px_16px_-6px_rgba(255,149,0,0.5)] active:scale-[0.98] transition-all cursor-pointer"
             >
               <Download className="w-4 h-4" />
               Tải file mẫu Excel (.xlsx)
@@ -118,21 +123,26 @@ export function ExcelView({
           </div>
         </section>
 
-        <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-col justify-between">
+        <section className="rounded-[24px] p-5 sm:p-6 flex flex-col justify-between bg-gradient-to-br from-[#22C55E]/[0.12] via-white to-white shadow-[0_10px_28px_-12px_rgba(34,197,94,0.22),0_2px_6px_rgba(15,23,42,0.03)] border border-[#22C55E]/20">
           <div>
-            <h2 className="text-base font-bold font-display text-slate-900">
-              Xuất báo cáo tổng hợp ra Excel
-            </h2>
-            <p className="text-sm text-slate-600 mt-1.5 leading-relaxed tabular-nums">
-              Sao lưu toàn bộ dữ liệu Firestore hiện có: {totalEquipment} thiết bị · {totalTasks}{' '}
-              lịch bảo dưỡng · {totalCosts} chứng từ chi phí.
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#22C55E] to-[#34D399] shadow-[0_6px_16px_-6px_rgba(34,197,94,0.55)] flex items-center justify-center shrink-0">
+                <FileSpreadsheet className="w-5 h-5 text-white" />
+              </div>
+              <h2 className="text-base font-bold font-display text-slate-900">
+                Xuất báo cáo tổng hợp ra Excel
+              </h2>
+            </div>
+            <p className="text-sm text-slate-600 leading-relaxed tabular-nums">
+              Sao lưu toàn bộ dữ liệu Firestore hiện có: <strong>{totalEquipment}</strong> thiết bị · <strong>{totalTasks}</strong>{' '}
+              lịch bảo dưỡng · <strong>{totalCosts}</strong> chứng từ chi phí.
             </p>
           </div>
           <div className="mt-5">
             <button
               type="button"
               onClick={onExportFullReport}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-sm font-medium text-slate-800 border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-sm font-semibold text-white bg-gradient-to-b from-[#34D399] to-[#16A34A] hover:from-[#22C55E] hover:to-[#15803D] rounded-full shadow-[0_6px_16px_-6px_rgba(22,163,74,0.5)] active:scale-[0.98] transition-all cursor-pointer"
             >
               <FileSpreadsheet className="w-4 h-4" />
               Xuất toàn bộ báo cáo (.xlsx)
@@ -142,10 +152,15 @@ export function ExcelView({
       </div>
 
       {/* Upload Dropzone */}
-      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
-        <h2 className="text-base font-bold font-display text-slate-900 mb-3">
-          2. Nạp danh sách thiết bị & lịch bảo trì từ file Excel
-        </h2>
+      <section className="ios-card p-5 sm:p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#007AFF] to-[#38BDF8] shadow-[0_6px_16px_-6px_rgba(0,122,255,0.5)] flex items-center justify-center shrink-0">
+            <Upload className="w-5 h-5 text-white" />
+          </div>
+          <h2 className="text-base font-bold font-display text-slate-900">
+            2. Nạp danh sách thiết bị & lịch bảo trì từ file Excel
+          </h2>
+        </div>
 
         <div
           onDragOver={(e) => {
@@ -165,13 +180,15 @@ export function ExcelView({
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click();
           }}
-          className={`border-2 border-dashed rounded-xl p-6 sm:p-10 text-center cursor-pointer transition-colors ${
+          className={`border-2 border-dashed rounded-[22px] p-7 sm:p-10 text-center cursor-pointer transition-all ${
             dragging
-              ? 'border-[#0F766E] bg-teal-50/40'
-              : 'border-slate-300 hover:border-[#0F766E]/60 hover:bg-slate-50/60'
+              ? 'border-[#007AFF] bg-[#007AFF]/[0.06]'
+              : 'border-slate-300/90 bg-[#F2F2F7]/50 hover:border-[#007AFF]/60 hover:bg-[#007AFF]/[0.03]'
           }`}
         >
-          <Upload className="w-8 h-8 text-[#0F766E] mx-auto mb-3" />
+          <div className="w-12 h-12 rounded-[16px] bg-white shadow-sm flex items-center justify-center mx-auto mb-3">
+            <Upload className="w-6 h-6 text-[#007AFF]" />
+          </div>
           <p className="text-sm font-semibold text-slate-900">
             Kéo thả file Excel vào đây hoặc nhấn để chọn file
           </p>
@@ -192,15 +209,15 @@ export function ExcelView({
         </div>
 
         {parseError && (
-          <div className="mt-4 flex items-center gap-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div className="mt-4 flex items-center gap-2 text-xs text-red-800 bg-[#FF3B30]/[0.08] border border-[#FF3B30]/20 rounded-[16px] px-4 py-3">
+            <AlertCircle className="w-4 h-4 shrink-0 text-[#FF3B30]" />
             <span>{parseError}</span>
           </div>
         )}
 
         {importDone && (
-          <div className="mt-4 flex items-center gap-2 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3 tabular-nums">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <div className="mt-4 flex items-center gap-2 text-xs text-emerald-900 bg-[#22C55E]/[0.1] border border-[#22C55E]/25 rounded-[16px] px-4 py-3 tabular-nums">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#16A34A]" />
             <span>
               Đã đồng bộ thành công lên Firestore: <strong>{importDone.equipmentCount}</strong> thiết
               bị, <strong>{importDone.taskCount}</strong> lịch bảo dưỡng và{' '}
@@ -212,8 +229,8 @@ export function ExcelView({
 
       {/* Preview Table */}
       {parsed && (
-        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="ios-card overflow-hidden">
+          <div className="px-5 sm:px-6 py-4 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="text-base font-bold font-display text-slate-900">
                 Xem trước dữ liệu: {parsed.fileName}
@@ -226,7 +243,7 @@ export function ExcelView({
               <button
                 type="button"
                 onClick={() => setParsed(null)}
-                className="px-3.5 py-2 text-xs font-medium text-slate-700 border border-slate-300 rounded-lg cursor-pointer"
+                className="px-4 min-h-[40px] text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full cursor-pointer"
               >
                 Hủy
               </button>
@@ -234,7 +251,7 @@ export function ExcelView({
                 type="button"
                 onClick={handleConfirmImport}
                 disabled={importing || totalValid === 0}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 rounded-lg whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 min-h-[40px] text-xs font-semibold text-white bg-gradient-to-b from-[#0A84FF] to-[#007AFF] hover:from-[#007AFF] hover:to-[#0066D6] disabled:opacity-60 rounded-full shadow-[0_6px_16px_-6px_rgba(0,122,255,0.5)] whitespace-nowrap cursor-pointer"
               >
                 {importing
                   ? 'Đang đồng bộ Firestore...'
@@ -244,12 +261,12 @@ export function ExcelView({
           </div>
 
           <div className="px-4 sm:px-6 py-3 border-b border-slate-100 flex items-center gap-2 overflow-x-auto">
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0">
+            <div className="ios-segmented shrink-0">
               <button
                 type="button"
                 onClick={() => setPreviewTab('equipment')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                  previewTab === 'equipment' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+                  previewTab === 'equipment' ? 'ios-segmented-active text-slate-900' : 'text-slate-600'
                 }`}
               >
                 Thiết bị ({parsed.equipment.length})
@@ -257,8 +274,8 @@ export function ExcelView({
               <button
                 type="button"
                 onClick={() => setPreviewTab('tasks')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                  previewTab === 'tasks' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+                  previewTab === 'tasks' ? 'ios-segmented-active text-slate-900' : 'text-slate-600'
                 }`}
               >
                 Lịch bảo trì ({parsed.tasks.length})
@@ -266,8 +283,8 @@ export function ExcelView({
               <button
                 type="button"
                 onClick={() => setPreviewTab('costs')}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                  previewTab === 'costs' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer ${
+                  previewTab === 'costs' ? 'ios-segmented-active text-slate-900' : 'text-slate-600'
                 }`}
               >
                 Chi phí ({parsed.costs.length})

@@ -1029,8 +1029,10 @@ function MainApp() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
-        <div className="text-sm text-slate-500">Đang khởi tạo hệ thống...</div>
+      <div className="min-h-screen ios-canvas flex items-center justify-center">
+        <div className="ios-card px-6 py-4 text-sm font-medium text-slate-600">
+          Đang khởi tạo hệ thống...
+        </div>
       </div>
     );
   }
@@ -1042,7 +1044,7 @@ function MainApp() {
   const headerMeta = SECTION_TITLES[active];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex">
+    <div className="min-h-screen ios-canvas flex">
       <Sidebar
         active={active}
         onSelect={setActive}
@@ -1055,19 +1057,19 @@ function MainApp() {
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Clean Contextual Top Bar */}
-        <header className="h-14 lg:h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3 sm:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 pt-safe">
-          <div className="flex items-center gap-2 min-w-0">
+        {/* Frosted Liquid Glass Top Bar */}
+        <header className="h-14 lg:h-16 ios-glass border-b border-black/[0.05] px-3.5 sm:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 pt-safe">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-600 hover:bg-slate-100 rounded-lg shrink-0 cursor-pointer"
+              className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-700 bg-black/[0.045] hover:bg-black/[0.08] rounded-full shrink-0 cursor-pointer active:scale-95 transition-transform"
               aria-label="Mở menu điều hướng"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-[15px] sm:text-lg font-bold font-display text-slate-900 truncate">
+              <h1 className="text-[16px] sm:text-[19px] font-bold font-display tracking-tight text-slate-900 truncate">
                 {headerMeta.title}
               </h1>
               <p className="hidden sm:block text-xs text-slate-500 truncate">
@@ -1081,42 +1083,42 @@ function MainApp() {
               type="button"
               onClick={() => setQuickSearchOpen(true)}
               aria-label="Tìm kiếm nhanh"
-              className="inline-flex items-center justify-center sm:justify-between gap-2 px-2.5 sm:px-3 min-w-[40px] sm:min-w-[190px] lg:min-w-[230px] min-h-[40px] text-xs font-medium text-slate-500 hover:text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center sm:justify-between gap-2 px-2.5 sm:px-3.5 min-w-[40px] sm:min-w-[200px] lg:min-w-[240px] min-h-[40px] text-xs font-medium text-slate-500 hover:text-slate-900 bg-black/[0.045] hover:bg-black/[0.075] border border-white/70 rounded-full transition-all cursor-pointer active:scale-[0.98]"
             >
               <span className="inline-flex items-center gap-2">
-                <Search className="w-4 h-4 text-[#0F766E] shrink-0" />
+                <Search className="w-4 h-4 text-[#007AFF] shrink-0" />
                 <span className="hidden sm:inline">Tìm nhanh...</span>
               </span>
-              <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-white border border-slate-200 rounded">
-                Ctrl K
+              <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-slate-500 bg-white/90 border border-black/[0.06] rounded-md shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+                ⌘K
               </kbd>
             </button>
             <PWAInstallButton variant="header" />
             <button
               type="button"
               onClick={() => exportFullReportExcel(equipment, tasks, alerts, costs)}
-              className="inline-flex items-center justify-center gap-2 px-2.5 sm:px-3.5 py-2 min-h-[40px] text-xs font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-2.5 sm:px-3.5 py-2 min-h-[40px] text-xs font-semibold text-slate-800 bg-white/90 hover:bg-white border border-black/[0.06] rounded-full shadow-[0_2px_8px_-2px_rgba(15,23,42,0.08)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
               aria-label="Xuất báo cáo Excel"
             >
-              <FileSpreadsheet className="w-4 h-4 text-[#0F766E]" />
+              <FileSpreadsheet className="w-4 h-4 text-[#16A34A]" />
               <span className="hidden sm:inline">Xuất Excel</span>
             </button>
           </div>
         </header>
 
         {/* Main Viewport */}
-        <main className="flex-1 p-3.5 sm:p-8 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-28 lg:pb-8 max-w-[1440px] w-full mx-auto">
           {loadingData ? (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
                 {[1, 2, 3, 4].map((i) => (
                   <div
                     key={i}
-                    className="h-28 bg-white border border-slate-200 rounded-xl animate-pulse"
+                    className="h-32 ios-card animate-pulse"
                   />
                 ))}
               </div>
-              <div className="h-80 bg-white border border-slate-200 rounded-xl animate-pulse" />
+              <div className="h-80 ios-card animate-pulse" />
             </div>
           ) : (
             <>
@@ -1272,14 +1274,14 @@ function MainApp() {
       <OfflineBanner />
       <AppUpdateBanner update={appUpdate} />
 
-      {/* Transient Toast */}
+      {/* Transient iOS Floating Toast */}
       {toast && (
         <div
           role="status"
-          className={`fixed bottom-18 lg:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 px-4 py-3 text-sm font-medium rounded-lg shadow-lg border transition-all ${
+          className={`fixed bottom-24 lg:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 px-4 py-3 text-sm font-medium rounded-2xl shadow-[0_14px_34px_-10px_rgba(15,23,42,0.3)] backdrop-blur-2xl border transition-all ${
             toast.kind === 'err'
-              ? 'bg-red-50 text-red-800 border-red-200'
-              : 'bg-slate-900 text-white border-slate-800'
+              ? 'bg-[#FFF1F0]/95 text-[#B91C1C] border-[#FF3B30]/25'
+              : 'bg-slate-900/92 text-white border-white/15'
           }`}
         >
           {toast.text}

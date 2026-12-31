@@ -93,9 +93,9 @@ export function LoginView() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] grid lg:grid-cols-12">
+    <div className="min-h-screen ios-canvas grid lg:grid-cols-12">
       {/* Left visual panel */}
-      <div className="relative lg:col-span-7 bg-[#0F172A] min-h-[300px] lg:min-h-screen overflow-hidden flex flex-col justify-end">
+      <div className="relative lg:col-span-7 bg-[#0F172A] min-h-[290px] lg:min-h-screen overflow-hidden flex flex-col justify-end lg:m-4 lg:rounded-[32px] lg:shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)]">
         {!imgFailed ? (
           <img
             src="/src/assets/images/resort_engineering_hero_1798601414919.jpg"
@@ -105,33 +105,41 @@ export function LoginView() {
             className="absolute inset-0 w-full h-full object-cover"
           />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-[#0F766E] via-[#134E4A] to-[#0F172A]" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#007AFF] via-[#0284C7] to-[#0F172A]" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/90 via-[#0F172A]/35 to-transparent" />
-        <div className="relative z-10 p-8 lg:p-14 max-w-2xl">
-          <p className="text-xs font-medium tracking-wide text-teal-200 mb-3">
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/88 via-[#0F172A]/35 to-transparent" />
+        <div className="relative z-10 p-7 sm:p-10 lg:p-14 max-w-2xl">
+          <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/18 backdrop-blur-md border border-white/25 text-xs font-semibold text-white mb-4">
             Quản lý kỹ thuật & vận hành khu nghỉ dưỡng
-          </p>
+          </span>
           <h1
-            className="text-3xl lg:text-4xl font-bold font-display text-white leading-tight mb-4"
+            className="text-2xl sm:text-3xl lg:text-4xl font-bold font-display tracking-[-0.02em] text-white leading-tight mb-3.5"
             style={{ textWrap: 'balance' }}
           >
             Kiểm soát thiết bị, lịch bảo dưỡng và chi phí kỹ thuật trên một nền tảng duy nhất
           </h1>
-          <p className="text-sm lg:text-base text-slate-200 leading-relaxed max-w-xl">
+          <p className="text-sm lg:text-base text-white/85 leading-relaxed max-w-xl">
             Đồng bộ dữ liệu thời gian thực với Firestore, tự động cảnh báo hạn bảo dưỡng và sự cố thiết bị, hỗ trợ nạp danh sách nhanh từ file Excel.
           </p>
         </div>
       </div>
 
       {/* Right auth panel */}
-      <div className="lg:col-span-5 flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-16 bg-white border-l border-slate-200">
-        <div className="max-w-sm w-full mx-auto">
-          <div className="mb-10">
-            <div className="text-xl font-bold font-display tracking-tight text-slate-900">
-              ResortCare CMMS
+      <div className="lg:col-span-5 flex flex-col justify-center px-4 py-8 sm:px-10 lg:px-12">
+        <div className="max-w-md w-full mx-auto ios-card p-6 sm:p-9">
+          <div className="mb-8">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-11 h-11 rounded-[14px] bg-gradient-to-br from-[#007AFF] to-[#38BDF8] shadow-[0_8px_20px_-6px_rgba(0,122,255,0.55)] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <div className="text-xl font-bold font-display tracking-[-0.02em] text-slate-900">
+                  ResortCare CMMS
+                </div>
+                <p className="text-xs font-medium text-slate-500">Kỹ thuật & Bảo trì khu nghỉ dưỡng</p>
+              </div>
             </div>
-            <p className="text-sm text-slate-500 mt-1.5">
+            <p className="text-sm text-slate-600 leading-relaxed">
               Đăng nhập bằng tài khoản Google để truy cập và đồng bộ dữ liệu bảo trì trên Firestore.
             </p>
           </div>
@@ -140,7 +148,7 @@ export function LoginView() {
             type="button"
             onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-3 px-4 py-3 text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 rounded-lg transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-3 px-5 py-3.5 min-h-[50px] text-sm font-semibold text-white bg-gradient-to-b from-[#0A84FF] to-[#007AFF] hover:from-[#007AFF] hover:to-[#0066D6] disabled:opacity-60 rounded-full shadow-[0_10px_24px_-8px_rgba(0,122,255,0.55)] active:scale-[0.98] transition-all cursor-pointer"
           >
             <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -152,21 +160,21 @@ export function LoginView() {
           </button>
 
           {error && (
-            <div className="mt-4 text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg p-3.5 space-y-2">
+            <div className="mt-4 text-xs text-red-900 bg-[#FF3B30]/[0.08] border border-[#FF3B30]/20 rounded-[18px] p-4 space-y-2">
               <p className="font-semibold">{error.title}</p>
-              <p className="text-red-700 leading-relaxed">{error.hint}</p>
-              <p className="font-mono text-[11px] text-red-600/90">
+              <p className="text-red-800 leading-relaxed">{error.hint}</p>
+              <p className="font-mono text-[11px] text-red-700/90">
                 Mã lỗi: {error.code} · Project: {FIREBASE_CONSOLE_INFO.projectId}
               </p>
               {error.showDomain && currentHost && (
-                <div className="flex items-center justify-between gap-2 bg-white border border-red-200 rounded px-2.5 py-2">
+                <div className="flex items-center justify-between gap-2 bg-white border border-red-200/80 rounded-xl px-3 py-2">
                   <span className="font-mono text-[11px] text-slate-800 break-all select-all">
                     {currentHost}
                   </span>
                   <button
                     type="button"
                     onClick={copyHostname}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F766E] hover:text-[#115E59] whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#007AFF] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     {copiedDomain ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                     {copiedDomain ? 'Đã chép' : 'Chép domain'}
@@ -178,7 +186,7 @@ export function LoginView() {
                   href={authProvidersUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-[#0F766E] hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-[#007AFF] hover:underline"
                 >
                   Bật Google Sign-in
                   <ExternalLink className="w-3 h-3" />
@@ -187,7 +195,7 @@ export function LoginView() {
                   href={authSettingsUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-[#0F766E] hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-[#007AFF] hover:underline"
                 >
                   Mở Authorized domains
                   <ExternalLink className="w-3 h-3" />
@@ -207,27 +215,35 @@ export function LoginView() {
             </div>
           )}
 
-          <div className="mt-10 pt-8 border-t border-slate-200 space-y-4">
-            <div className="flex items-start gap-3">
-              <CalendarClock className="w-4 h-4 text-[#0F766E] mt-0.5 shrink-0" />
+          <div className="mt-7 pt-6 border-t border-slate-200/70 space-y-3">
+            <div className="flex items-center gap-3 p-2.5 rounded-[16px] bg-[#0284C7]/[0.06]">
+              <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-[#0284C7] to-[#60A5FA] flex items-center justify-center shrink-0">
+                <CalendarClock className="w-4 h-4 text-white" />
+              </div>
               <div className="text-xs text-slate-600 leading-relaxed">
                 <span className="font-semibold text-slate-900">Lịch bảo dưỡng định kỳ</span> tự động tính ngày đến hạn và nhắc trước.
               </div>
             </div>
-            <div className="flex items-start gap-3">
-              <FileSpreadsheet className="w-4 h-4 text-[#0F766E] mt-0.5 shrink-0" />
+            <div className="flex items-center gap-3 p-2.5 rounded-[16px] bg-[#FF9500]/[0.07]">
+              <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-[#FF9500] to-[#FBBF24] flex items-center justify-center shrink-0">
+                <FileSpreadsheet className="w-4 h-4 text-white" />
+              </div>
               <div className="text-xs text-slate-600 leading-relaxed">
                 <span className="font-semibold text-slate-900">Nhập & xuất Excel (.xlsx)</span> cho danh mục thiết bị, lịch bảo trì và chi phí.
               </div>
             </div>
-            <div className="flex items-start gap-3">
-              <TrendingUp className="w-4 h-4 text-[#0F766E] mt-0.5 shrink-0" />
+            <div className="flex items-center gap-3 p-2.5 rounded-[16px] bg-[#22C55E]/[0.07]">
+              <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-[#22C55E] to-[#34D399] flex items-center justify-center shrink-0">
+                <TrendingUp className="w-4 h-4 text-white" />
+              </div>
               <div className="text-xs text-slate-600 leading-relaxed">
                 <span className="font-semibold text-slate-900">Kiểm soát chi phí</span> thực tế so với dự toán theo từng hạng mục kỹ thuật.
               </div>
             </div>
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="w-4 h-4 text-[#0F766E] mt-0.5 shrink-0" />
+            <div className="flex items-center gap-3 p-2.5 rounded-[16px] bg-[#5856D6]/[0.07]">
+              <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-[#5856D6] to-[#818CF8] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4 text-white" />
+              </div>
               <div className="text-xs text-slate-600 leading-relaxed">
                 <span className="font-semibold text-slate-900">Bảo mật Firestore</span> tách biệt dữ liệu theo tài khoản đã xác minh.
               </div>

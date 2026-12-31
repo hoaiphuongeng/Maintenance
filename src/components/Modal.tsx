@@ -34,7 +34,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/45 backdrop-blur-[1px] sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/35 backdrop-blur-sm sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
@@ -43,14 +43,17 @@ export function Modal({
       }}
     >
       <div
-        className={`w-full ${widthCls} bg-white border-t sm:border border-slate-200 rounded-t-2xl sm:rounded-xl shadow-xl sm:my-auto overflow-hidden pb-safe`}
+        className={`w-full ${widthCls} bg-white/96 backdrop-blur-2xl border-t sm:border border-white/90 rounded-t-[28px] sm:rounded-[26px] shadow-[0_24px_60px_-16px_rgba(15,23,42,0.28)] sm:my-auto overflow-hidden pb-safe`}
       >
-        <div className="sm:hidden w-10 h-1 bg-slate-300 rounded-full mx-auto mt-2.5 mb-1" aria-hidden="true" />
-        <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200">
+        <div
+          className="sm:hidden w-10 h-1.5 bg-slate-300/90 rounded-full mx-auto mt-2.5 mb-1"
+          aria-hidden="true"
+        />
+        <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-3.5 sm:py-4 border-b border-black/[0.06]">
           <div className="min-w-0">
             <h2
               id="modal-title"
-              className="text-base font-bold font-display text-slate-900 truncate"
+              className="text-[17px] font-bold font-display tracking-tight text-slate-900 truncate"
             >
               {title}
             </h2>
@@ -62,9 +65,9 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center -mr-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors shrink-0 cursor-pointer"
+            className="min-h-[34px] min-w-[34px] flex items-center justify-center text-slate-500 hover:text-slate-900 bg-black/[0.06] hover:bg-black/[0.1] rounded-full transition-colors shrink-0 cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
         <div className="px-5 sm:px-6 py-4 sm:py-5 max-h-[78vh] overflow-y-auto">{children}</div>

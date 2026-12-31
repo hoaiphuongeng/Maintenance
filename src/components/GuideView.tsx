@@ -33,13 +33,13 @@ function CopyBlock({ label, code }: { label: string; code: string }) {
   };
 
   return (
-    <div className="border border-slate-200 rounded-lg overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-200">
-        <span className="text-xs font-medium text-slate-600">{label}</span>
+    <div className="border border-slate-200/80 rounded-[18px] overflow-hidden shadow-xs">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-[#F2F2F7] border-b border-slate-200/70">
+        <span className="text-xs font-semibold text-slate-600">{label}</span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F766E] hover:text-[#115E59] cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#007AFF] hover:underline cursor-pointer"
         >
           {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
           {copied ? 'Đã sao chép' : 'Sao chép'}
@@ -87,10 +87,12 @@ export function GuideView({ settings, onSaveSettings }: GuideViewProps) {
   return (
     <div className="space-y-6 max-w-4xl">
       {/* Mobile PWA Install Card */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Smartphone className="w-5 h-5 text-[#0F766E]" />
+      <section className="rounded-[24px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-br from-[#007AFF]/[0.12] via-white to-white border border-[#007AFF]/20 shadow-[0_10px_28px_-12px_rgba(0,122,255,0.22),0_2px_6px_rgba(15,23,42,0.03)]">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#007AFF] to-[#38BDF8] shadow-[0_6px_16px_-6px_rgba(0,122,255,0.5)] flex items-center justify-center shrink-0">
+              <Smartphone className="w-5 h-5 text-white" />
+            </div>
             <h2 className="text-base font-bold font-display text-slate-900">
               Cài đặt ứng dụng trên điện thoại (PWA)
             </h2>
@@ -105,9 +107,11 @@ export function GuideView({ settings, onSaveSettings }: GuideViewProps) {
       </section>
 
       {/* Workspace Settings */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6">
-        <div className="flex items-center gap-2.5 mb-4">
-          <Settings className="w-5 h-5 text-[#0F766E]" />
+      <section className="ios-card p-5 sm:p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#475569] to-[#64748B] flex items-center justify-center shrink-0">
+            <Settings className="w-5 h-5 text-white" />
+          </div>
           <h2 className="text-base font-bold font-display text-slate-900">
             Cấu hình khu nghỉ dưỡng
           </h2>
@@ -155,20 +159,22 @@ export function GuideView({ settings, onSaveSettings }: GuideViewProps) {
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 rounded-lg cursor-pointer"
+              className="px-5 min-h-[42px] text-sm font-semibold text-white bg-gradient-to-b from-[#0A84FF] to-[#007AFF] hover:from-[#007AFF] hover:to-[#0066D6] disabled:opacity-60 rounded-full shadow-[0_6px_16px_-6px_rgba(0,122,255,0.5)] cursor-pointer"
             >
               {saving ? 'Đang lưu...' : 'Lưu cấu hình'}
             </button>
-            {savedMsg && <span className="text-xs text-emerald-700 font-medium">{savedMsg}</span>}
+            {savedMsg && <span className="text-xs text-emerald-700 font-semibold">{savedMsg}</span>}
           </div>
         </form>
       </section>
 
       {/* Firebase Connection Info */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <Database className="w-5 h-5 text-[#0F766E]" />
+      <section className="ios-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#FF9500] to-[#FBBF24] flex items-center justify-center shrink-0">
+              <Database className="w-5 h-5 text-white" />
+            </div>
             <h2 className="text-base font-bold font-display text-slate-900">
               1. Cấu hình Firebase & Firestore Database
             </h2>
@@ -177,14 +183,14 @@ export function GuideView({ settings, onSaveSettings }: GuideViewProps) {
             href={firestoreConsoleUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F766E] hover:underline whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#007AFF] hover:underline whitespace-nowrap"
           >
             Mở Firestore Console
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 border border-slate-200 rounded-lg p-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-[#F2F2F7] rounded-[18px] p-4 text-xs">
           <div>
             <p className="text-slate-500">Project ID</p>
             <p className="font-mono font-semibold text-slate-900 mt-1 break-all">
@@ -232,9 +238,11 @@ firebase deploy --only firestore:rules`}
       </section>
 
       {/* GitHub Sync Guide */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-        <div className="flex items-center gap-2.5">
-          <Github className="w-5 h-5 text-slate-900" />
+      <section className="ios-card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#5856D6] to-[#818CF8] flex items-center justify-center shrink-0">
+            <Github className="w-5 h-5 text-white" />
+          </div>
           <h2 className="text-base font-bold font-display text-slate-900">
             2. Đưa mã nguồn lên GitHub & Triển khai Web
           </h2>
@@ -267,15 +275,17 @@ npm run build     # Build thư mục dist/ cho Vercel hoặc Netlify`}
       </section>
 
       {/* Cloudflare Pages Auto-Deploy Guide */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
+      <section className="ios-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Cloud className="w-5 h-5 text-[#0F766E]" />
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#0284C7] to-[#38BDF8] flex items-center justify-center shrink-0">
+              <Cloud className="w-5 h-5 text-white" />
+            </div>
             <h2 className="text-base font-bold font-display text-slate-900">
               3. Tự động cập nhật Cloudflare Pages khi đẩy lên GitHub
             </h2>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-[11px] font-semibold font-mono">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#007AFF]/[0.1] text-[#007AFF] text-[11px] font-semibold font-mono">
             <RefreshCw className="w-3 h-3" />
             Bản hiện tại: {typeof __APP_BUILD_ID__ !== 'undefined' ? __APP_BUILD_ID__ : 'dev'}
           </span>

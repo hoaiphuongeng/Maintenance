@@ -200,13 +200,13 @@ export function CostsView({
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="ios-card p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
           <select
             value={filterMonth}
             onChange={(e) => setFilterMonth(e.target.value)}
             aria-label="Lọc theo tháng"
-            className="w-full sm:w-auto px-3 py-2 min-h-[42px] text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
+            className="w-full sm:w-auto px-3.5 py-2 min-h-[42px] text-sm border border-slate-200/80 rounded-full bg-[#F2F2F7]/80 text-slate-800 font-medium focus:outline-none focus:bg-white"
           >
             <option value="all">Tất cả tháng</option>
             {months.map((m) => (
@@ -220,7 +220,7 @@ export function CostsView({
             value={filterCat}
             onChange={(e) => setFilterCat(e.target.value)}
             aria-label="Lọc theo hạng mục"
-            className="w-full sm:w-auto px-3 py-2 min-h-[42px] text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
+            className="w-full sm:w-auto px-3.5 py-2 min-h-[42px] text-sm border border-slate-200/80 rounded-full bg-[#F2F2F7]/80 text-slate-800 font-medium focus:outline-none focus:bg-white"
           >
             <option value="all">Tất cả hạng mục</option>
             {CATEGORY_OPTIONS.map((c) => (
@@ -235,7 +235,7 @@ export function CostsView({
           <button
             type="button"
             onClick={onExportExcel}
-            className="inline-flex items-center justify-center gap-2 px-3.5 min-h-[44px] text-sm font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-full whitespace-nowrap cursor-pointer transition-colors"
           >
             <Download className="w-4 h-4" />
             Xuất Excel
@@ -243,7 +243,7 @@ export function CostsView({
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-lg whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-sm font-semibold text-white bg-gradient-to-b from-[#34D399] to-[#16A34A] hover:from-[#22C55E] hover:to-[#15803D] rounded-full shadow-[0_6px_16px_-6px_rgba(22,163,74,0.5)] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Ghi nhận chi phí
@@ -251,26 +251,38 @@ export function CostsView({
         </div>
       </div>
 
-      {/* Summary Strip */}
+      {/* Summary Strip — 4 Color-Coded Floating Blocks */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
-          <p className="text-[11px] sm:text-xs font-medium text-slate-500">Tổng chi thực tế</p>
+        <div className="rounded-[22px] p-4 sm:p-5 bg-gradient-to-br from-[#22C55E]/[0.14] via-white to-white border border-[#22C55E]/22 shadow-[0_10px_26px_-12px_rgba(34,197,94,0.22),0_2px_6px_rgba(15,23,42,0.03)]">
+          <p className="text-[11px] sm:text-xs font-semibold text-emerald-700">Tổng chi thực tế</p>
           <p className="text-base sm:text-xl font-bold font-mono text-slate-900 tabular-nums mt-1.5 sm:mt-2 truncate">
             <span className="sm:hidden">{formatVNDShort(summary.totalActual)}</span>
             <span className="hidden sm:inline">{formatVND(summary.totalActual)}</span>
           </p>
           <p className="text-[11px] sm:text-xs text-slate-500 mt-1 tabular-nums">{filtered.length} chứng từ</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
-          <p className="text-[11px] sm:text-xs font-medium text-slate-500">Tổng dự toán</p>
+        <div className="rounded-[22px] p-4 sm:p-5 bg-gradient-to-br from-[#007AFF]/[0.13] via-white to-white border border-[#007AFF]/20 shadow-[0_10px_26px_-12px_rgba(0,122,255,0.2),0_2px_6px_rgba(15,23,42,0.03)]">
+          <p className="text-[11px] sm:text-xs font-semibold text-[#007AFF]">Tổng dự toán</p>
           <p className="text-base sm:text-xl font-bold font-mono text-slate-900 tabular-nums mt-1.5 sm:mt-2 truncate">
             <span className="sm:hidden">{formatVNDShort(summary.totalBudget)}</span>
             <span className="hidden sm:inline">{formatVND(summary.totalBudget)}</span>
           </p>
           <p className="text-[11px] sm:text-xs text-slate-500 mt-1">Theo khoản mục</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
-          <p className="text-[11px] sm:text-xs font-medium text-slate-500">Chênh lệch DT</p>
+        <div
+          className={`rounded-[22px] p-4 sm:p-5 border shadow-[0_10px_26px_-12px_rgba(15,23,42,0.12),0_2px_6px_rgba(15,23,42,0.03)] ${
+            summary.variance > 0
+              ? 'bg-gradient-to-br from-[#FF3B30]/[0.13] via-white to-white border-[#FF3B30]/25'
+              : 'bg-gradient-to-br from-[#0D9488]/[0.13] via-white to-white border-[#0D9488]/22'
+          }`}
+        >
+          <p
+            className={`text-[11px] sm:text-xs font-semibold ${
+              summary.variance > 0 ? 'text-[#FF3B30]' : 'text-[#0D9488]'
+            }`}
+          >
+            Chênh lệch DT
+          </p>
           <p
             className={`text-base sm:text-xl font-bold font-mono tabular-nums mt-1.5 sm:mt-2 truncate ${
               summary.variance > 0 ? 'text-red-700' : 'text-emerald-700'
@@ -284,16 +296,16 @@ export function CostsView({
             {summary.variance > 0 ? 'Vượt dự toán' : 'Trong tầm KS'}
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
+        <div className="rounded-[22px] p-4 sm:p-5 bg-gradient-to-br from-[#FF9500]/[0.14] via-white to-white border border-[#FF9500]/22 shadow-[0_10px_26px_-12px_rgba(255,149,0,0.22),0_2px_6px_rgba(15,23,42,0.03)]">
           <div className="flex items-center justify-between gap-1">
-            <p className="text-[11px] sm:text-xs font-medium text-slate-500">Định mức tháng</p>
+            <p className="text-[11px] sm:text-xs font-semibold text-amber-700">Định mức tháng</p>
             <button
               type="button"
               onClick={() => {
                 setBudgetDraft(monthlyBudget);
                 setEditingBudget(!editingBudget);
               }}
-              className="text-xs text-[#0F766E] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[#007AFF] hover:underline cursor-pointer"
             >
               {editingBudget ? 'Đóng' : 'Sửa'}
             </button>
@@ -306,12 +318,12 @@ export function CostsView({
                 step={1000000}
                 value={budgetDraft}
                 onChange={(e) => setBudgetDraft(Number(e.target.value) || 0)}
-                className="w-full min-w-0 px-2 py-1.5 text-sm font-mono tabular-nums border border-slate-300 rounded-lg"
+                className="w-full min-w-0 px-2.5 py-1.5 text-sm font-mono tabular-nums border border-slate-300 rounded-xl bg-white"
               />
               <button
                 type="button"
                 onClick={handleSaveBudget}
-                className="px-2.5 py-1.5 min-h-[36px] text-xs font-semibold text-white bg-[#0F766E] rounded-lg whitespace-nowrap cursor-pointer"
+                className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-white bg-[#007AFF] rounded-full whitespace-nowrap cursor-pointer"
               >
                 Lưu
               </button>
@@ -329,8 +341,8 @@ export function CostsView({
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-6">
-        <section className="xl:col-span-8 bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5">
+        <section className="xl:col-span-8 ios-card p-5 sm:p-6">
           <h2 className="text-base font-bold font-display text-slate-900 mb-1">
             Dự toán so với Thực tế theo hạng mục
           </h2>
@@ -354,17 +366,17 @@ export function CostsView({
                   />
                   <Tooltip
                     formatter={(val) => formatVND(Number(val))}
-                    contentStyle={{ borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px' }}
+                    contentStyle={{ borderRadius: '14px', border: '1px solid #E2E8F0', fontSize: '12px', boxShadow: '0 8px 24px -8px rgba(15,23,42,0.12)' }}
                   />
-                  <Bar dataKey="budget" name="Dự toán" fill="#CBD5E1" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="actual" name="Thực tế" fill="#0F766E" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="budget" name="Dự toán" fill="#CBD5E1" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="actual" name="Thực tế" fill="#007AFF" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
         </section>
 
-        <section className="xl:col-span-4 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-col">
+        <section className="xl:col-span-4 ios-card p-5 sm:p-6 flex flex-col">
           <h2 className="text-base font-bold font-display text-slate-900 mb-1">
             Cơ cấu theo loại chi phí
           </h2>
@@ -417,7 +429,7 @@ export function CostsView({
 
       {/* Category Breakdown Table */}
       {summary.byCat.length > 0 && (
-        <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <section className="ios-card overflow-hidden">
           <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200">
             <h2 className="text-base font-bold font-display text-slate-900">
               Tổng hợp theo từng hạng mục bảo trì
@@ -496,7 +508,7 @@ export function CostsView({
       )}
 
       {/* Detailed Ledger */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <section className="ios-card overflow-hidden">
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200">
           <h2 className="text-base font-bold font-display text-slate-900">
             Sổ chi phí bảo trì chi tiết
@@ -768,14 +780,14 @@ export function CostsView({
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="flex-1 sm:flex-none px-4 min-h-[44px] text-sm font-medium text-slate-700 border border-slate-300 rounded-lg cursor-pointer"
+              className="flex-1 sm:flex-none px-4 min-h-[44px] text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full cursor-pointer"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 sm:flex-none px-4 min-h-[44px] text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 rounded-lg cursor-pointer"
+              className="flex-1 sm:flex-none px-5 min-h-[44px] text-sm font-semibold text-white bg-gradient-to-b from-[#0A84FF] to-[#007AFF] hover:from-[#007AFF] hover:to-[#0066D6] disabled:opacity-60 rounded-full shadow-[0_6px_16px_-6px_rgba(0,122,255,0.5)] cursor-pointer"
             >
               {saving ? 'Đang lưu...' : 'Lưu khoản chi'}
             </button>

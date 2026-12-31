@@ -27,23 +27,23 @@ export function EquipmentStatusText({ status }: { status: EquipmentStatus }) {
     { badge: string; dot: string; Icon: typeof CheckCircle2 }
   > = {
     operational: {
-      badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-      dot: 'bg-emerald-500',
+      badge: 'bg-emerald-500/12 text-emerald-800 border-emerald-500/20',
+      dot: 'bg-[#22C55E]',
       Icon: CheckCircle2,
     },
     maintenance: {
-      badge: 'bg-sky-50 text-sky-800 border-sky-200',
-      dot: 'bg-sky-500',
+      badge: 'bg-[#007AFF]/12 text-[#005BB5] border-[#007AFF]/20',
+      dot: 'bg-[#007AFF]',
       Icon: Wrench,
     },
     warning: {
-      badge: 'bg-amber-50 text-amber-800 border-amber-200',
-      dot: 'bg-amber-500',
+      badge: 'bg-amber-500/14 text-amber-800 border-amber-500/25',
+      dot: 'bg-[#FF9500]',
       Icon: AlertTriangle,
     },
     broken: {
-      badge: 'bg-red-50 text-red-800 border-red-200',
-      dot: 'bg-red-600',
+      badge: 'bg-[#FF3B30]/12 text-[#B91C1C] border-[#FF3B30]/25',
+      dot: 'bg-[#FF3B30]',
       Icon: AlertCircle,
     },
   };
@@ -60,14 +60,14 @@ export function EquipmentStatusText({ status }: { status: EquipmentStatus }) {
 
 export function PriorityText({ priority }: { priority: EquipmentPriority }) {
   const styles: Record<EquipmentPriority, string> = {
-    low: 'bg-slate-100 text-slate-600 border-slate-200',
-    medium: 'bg-sky-50 text-sky-700 border-sky-200',
-    high: 'bg-amber-50 text-amber-800 border-amber-200',
-    critical: 'bg-red-50 text-red-800 border-red-200',
+    low: 'bg-slate-500/10 text-slate-600 border-slate-500/15',
+    medium: 'bg-[#007AFF]/10 text-[#0062CC] border-[#007AFF]/20',
+    high: 'bg-[#FF9500]/14 text-amber-800 border-[#FF9500]/25',
+    critical: 'bg-[#FF3B30]/12 text-[#B91C1C] border-[#FF3B30]/25',
   };
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-semibold whitespace-nowrap ${styles[priority]}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap ${styles[priority]}`}
     >
       {PRIORITY_LABELS[priority]}
     </span>
@@ -79,10 +79,10 @@ export function getTaskStatusVisual(status: TaskStatus, overdue = false) {
     return {
       key: 'overdue' as const,
       label: 'Quá hạn',
-      badge: 'bg-red-50 text-red-800 border-red-200',
-      card: 'bg-red-50/90 text-red-900 border-red-200 hover:bg-red-100/80',
-      accentBar: 'bg-red-500',
-      dot: 'bg-red-500',
+      badge: 'bg-[#FF3B30]/12 text-[#B91C1C] border-[#FF3B30]/25',
+      card: 'bg-gradient-to-br from-[#FFF1F0] to-white text-[#991B1B] border-[#FF3B30]/25 shadow-[0_4px_14px_-6px_rgba(255,59,48,0.25)] hover:shadow-[0_6px_18px_-6px_rgba(255,59,48,0.34)]',
+      accentBar: 'bg-[#FF3B30]',
+      dot: 'bg-[#FF3B30]',
       Icon: AlertCircle,
     };
   }
@@ -90,28 +90,28 @@ export function getTaskStatusVisual(status: TaskStatus, overdue = false) {
     pending: {
       key: 'pending' as const,
       label: TASK_STATUS_LABELS.pending,
-      badge: 'bg-amber-50 text-amber-800 border-amber-200',
-      card: 'bg-amber-50/90 text-amber-900 border-amber-200 hover:bg-amber-100/80',
-      accentBar: 'bg-amber-500',
-      dot: 'bg-amber-500',
+      badge: 'bg-[#FF9500]/14 text-amber-800 border-[#FF9500]/25',
+      card: 'bg-gradient-to-br from-[#FFF8EB] to-white text-[#92400E] border-[#FF9500]/25 shadow-[0_4px_14px_-6px_rgba(255,149,0,0.22)] hover:shadow-[0_6px_18px_-6px_rgba(255,149,0,0.32)]',
+      accentBar: 'bg-[#FF9500]',
+      dot: 'bg-[#FF9500]',
       Icon: Clock,
     },
     in_progress: {
       key: 'in_progress' as const,
       label: TASK_STATUS_LABELS.in_progress,
-      badge: 'bg-sky-50 text-sky-800 border-sky-200',
-      card: 'bg-sky-50/90 text-sky-900 border-sky-200 hover:bg-sky-100/80',
-      accentBar: 'bg-sky-500',
-      dot: 'bg-sky-500',
+      badge: 'bg-[#007AFF]/12 text-[#005BB5] border-[#007AFF]/25',
+      card: 'bg-gradient-to-br from-[#EFF6FF] to-white text-[#004A99] border-[#007AFF]/22 shadow-[0_4px_14px_-6px_rgba(0,122,255,0.22)] hover:shadow-[0_6px_18px_-6px_rgba(0,122,255,0.32)]',
+      accentBar: 'bg-[#007AFF]',
+      dot: 'bg-[#007AFF]',
       Icon: Wrench,
     },
     completed: {
       key: 'completed' as const,
       label: TASK_STATUS_LABELS.completed,
-      badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-      card: 'bg-emerald-50/90 text-emerald-900 border-emerald-200 hover:bg-emerald-100/80',
-      accentBar: 'bg-emerald-500',
-      dot: 'bg-emerald-500',
+      badge: 'bg-emerald-500/12 text-emerald-800 border-emerald-500/25',
+      card: 'bg-gradient-to-br from-[#ECFDF5] to-white text-[#166534] border-emerald-500/22 shadow-[0_4px_14px_-6px_rgba(34,197,94,0.2)] hover:shadow-[0_6px_18px_-6px_rgba(34,197,94,0.3)]',
+      accentBar: 'bg-[#22C55E]',
+      dot: 'bg-[#22C55E]',
       Icon: CheckCircle2,
     },
   };
@@ -140,22 +140,22 @@ export function TaskStatusText({
 export function SeverityText({ severity }: { severity: AlertSeverity }) {
   const styles: Record<AlertSeverity, { badge: string; Icon: typeof AlertCircle }> = {
     critical: {
-      badge: 'bg-red-50 text-red-800 border-red-200',
+      badge: 'bg-[#FF3B30]/12 text-[#B91C1C] border-[#FF3B30]/25',
       Icon: AlertCircle,
     },
     warning: {
-      badge: 'bg-amber-50 text-amber-800 border-amber-200',
+      badge: 'bg-[#FF9500]/14 text-amber-800 border-[#FF9500]/25',
       Icon: AlertTriangle,
     },
     info: {
-      badge: 'bg-sky-50 text-sky-800 border-sky-200',
+      badge: 'bg-[#007AFF]/12 text-[#005BB5] border-[#007AFF]/20',
       Icon: Info,
     },
   };
   const { badge, Icon } = styles[severity];
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap ${badge}`}
+      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap ${badge}`}
     >
       <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />
       <span>{ALERT_SEVERITY_LABELS[severity]}</span>
@@ -165,13 +165,13 @@ export function SeverityText({ severity }: { severity: AlertSeverity }) {
 
 export function AlertStatusText({ status }: { status: AlertStatus }) {
   const styles: Record<AlertStatus, string> = {
-    open: 'bg-red-50 text-red-800 border-red-200',
-    acknowledged: 'bg-amber-50 text-amber-800 border-amber-200',
-    resolved: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    open: 'bg-[#FF3B30]/12 text-[#B91C1C] border-[#FF3B30]/25',
+    acknowledged: 'bg-[#FF9500]/14 text-amber-800 border-[#FF9500]/25',
+    resolved: 'bg-emerald-500/12 text-emerald-800 border-emerald-500/25',
   };
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap ${styles[status]}`}
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap ${styles[status]}`}
     >
       {ALERT_STATUS_LABELS[status]}
     </span>

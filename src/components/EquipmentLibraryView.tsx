@@ -495,10 +495,10 @@ export function EquipmentLibraryView({
         <button
           type="button"
           onClick={() => setSelectedFolderKey('all')}
-          className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg text-xs font-medium whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
             selectedFolderKey === 'all'
-              ? 'bg-[#0F766E] text-white border-[#0F766E]'
-              : 'bg-white text-slate-700 border-slate-200'
+              ? 'bg-[#5856D6] text-white shadow-[0_4px_12px_-4px_rgba(88,86,214,0.5)]'
+              : 'bg-white text-slate-700 border border-slate-200/80 shadow-xs'
           }`}
         >
           <Images className="w-3.5 h-3.5" />
@@ -514,15 +514,15 @@ export function EquipmentLibraryView({
               key={folder.id}
               type="button"
               onClick={() => setSelectedFolderKey(folder.id)}
-              className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg text-xs font-medium whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-700 border-slate-200'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'bg-white text-slate-700 border border-slate-200/80 shadow-xs'
               }`}
             >
               <span
-                className="w-2.5 h-2.5 rounded-sm shrink-0"
-                style={{ backgroundColor: folder.color || '#0F766E' }}
+                className="w-2.5 h-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: folder.color || '#5856D6' }}
               />
               <span>{folder.name}</span>
               <span className="font-mono tabular-nums opacity-75">{cnt}</span>
@@ -534,10 +534,10 @@ export function EquipmentLibraryView({
           <button
             type="button"
             onClick={() => setSelectedFolderKey('unassigned')}
-            className={`inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg text-xs font-medium whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               selectedFolderKey === 'unassigned'
-                ? 'bg-slate-900 text-white border-slate-900'
-                : 'bg-white text-slate-600 border-slate-200'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'bg-white text-slate-600 border border-slate-200/80 shadow-xs'
             }`}
           >
             <span>Chưa phân nhóm</span>
@@ -548,7 +548,7 @@ export function EquipmentLibraryView({
         <button
           type="button"
           onClick={openCreateFolder}
-          className="inline-flex items-center gap-1 px-3 min-h-[40px] rounded-lg text-xs font-semibold text-[#0F766E] bg-white border border-dashed border-[#0F766E]/50 whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center gap-1 px-3.5 min-h-[40px] rounded-full text-xs font-semibold text-[#5856D6] bg-[#5856D6]/[0.08] border border-dashed border-[#5856D6]/45 whitespace-nowrap shrink-0 cursor-pointer"
         >
           <FolderPlus className="w-3.5 h-3.5" />
           Thư mục mới
@@ -558,28 +558,28 @@ export function EquipmentLibraryView({
       {/* Main Split Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Desktop Folder Sidebar */}
-        <aside className="hidden lg:flex lg:col-span-3 flex-col bg-white border border-slate-200 rounded-xl overflow-hidden sticky top-24">
-          <div className="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+        <aside className="hidden lg:flex lg:col-span-3 flex-col ios-card overflow-hidden sticky top-24">
+          <div className="px-4 py-3.5 border-b border-slate-200/60 flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold font-display text-slate-900">Thư mục thiết bị</h2>
             <button
               type="button"
               onClick={openCreateFolder}
               title="Tạo thư mục mới"
               aria-label="Tạo thư mục mới"
-              className="p-1.5 text-[#0F766E] hover:bg-teal-50 rounded-lg transition-colors cursor-pointer"
+              className="p-1.5 text-[#5856D6] hover:bg-[#5856D6]/10 rounded-full transition-colors cursor-pointer"
             >
               <FolderPlus className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="p-2 space-y-0.5 max-h-[68vh] overflow-y-auto">
+          <div className="p-2.5 space-y-0.5 max-h-[68vh] overflow-y-auto">
             <button
               type="button"
               onClick={() => setSelectedFolderKey('all')}
-              className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-lg transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-[14px] transition-colors cursor-pointer ${
                 selectedFolderKey === 'all'
-                  ? 'bg-[#0F766E]/10 text-[#0F766E] font-semibold'
-                  : 'text-slate-700 hover:bg-slate-50 font-medium'
+                  ? 'bg-[#5856D6]/[0.12] text-[#5856D6] font-semibold'
+                  : 'text-slate-700 hover:bg-slate-100/70 font-medium'
               }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
@@ -592,10 +592,10 @@ export function EquipmentLibraryView({
             <button
               type="button"
               onClick={() => setSelectedFolderKey('unassigned')}
-              className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-lg transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-[14px] transition-colors cursor-pointer ${
                 selectedFolderKey === 'unassigned'
-                  ? 'bg-[#0F766E]/10 text-[#0F766E] font-semibold'
-                  : 'text-slate-600 hover:bg-slate-50 font-medium'
+                  ? 'bg-[#5856D6]/[0.12] text-[#5856D6] font-semibold'
+                  : 'text-slate-600 hover:bg-slate-100/70 font-medium'
               }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
@@ -622,15 +622,15 @@ export function EquipmentLibraryView({
                 return (
                   <div
                     key={folder.id}
-                    className={`group flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg transition-colors ${
-                      isSelected ? 'bg-[#0F766E]/10' : 'hover:bg-slate-50'
+                    className={`group flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-[14px] transition-colors ${
+                      isSelected ? 'bg-[#5856D6]/[0.12]' : 'hover:bg-slate-100/70'
                     }`}
                   >
                     <button
                       type="button"
                       onClick={() => setSelectedFolderKey(folder.id)}
-                      className={`flex-1 flex items-center gap-2.5 min-w-0 text-left py-0.5 pl-1 text-sm cursor-pointer ${
-                        isSelected ? 'text-[#0F766E] font-semibold' : 'text-slate-700 font-medium'
+                      className={`flex-1 flex items-center gap-2.5 min-w-0 text-left py-0.5 pl-0.5 text-sm cursor-pointer ${
+                        isSelected ? 'text-[#5856D6] font-semibold' : 'text-slate-700 font-medium'
                       }`}
                     >
                       {isSelected ? (
@@ -676,11 +676,11 @@ export function EquipmentLibraryView({
             )}
           </div>
 
-          <div className="p-3 border-t border-slate-100">
+          <div className="p-3 border-t border-slate-200/60">
             <button
               type="button"
               onClick={openCreateFolder}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-[#0F766E] border border-dashed border-[#0F766E]/40 hover:bg-teal-50 rounded-lg transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold text-[#5856D6] bg-[#5856D6]/[0.08] border border-dashed border-[#5856D6]/40 hover:bg-[#5856D6]/[0.14] rounded-full transition-colors cursor-pointer"
             >
               <FolderPlus className="w-3.5 h-3.5" />
               Tạo thư mục mới
@@ -691,16 +691,16 @@ export function EquipmentLibraryView({
         {/* Right Content Pane */}
         <section className="lg:col-span-9 space-y-4 min-w-0">
           {/* Active Folder Header & Toolbar */}
-          <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-3">
+          <div className="ios-card p-4 sm:p-5 space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0">
                 {activeFolder ? (
                   <FolderOpen
                     className="w-5 h-5 shrink-0"
-                    style={{ color: activeFolder.color || '#0F766E' }}
+                    style={{ color: activeFolder.color || '#5856D6' }}
                   />
                 ) : (
-                  <Images className="w-5 h-5 shrink-0 text-[#0F766E]" />
+                  <Images className="w-5 h-5 shrink-0 text-[#5856D6]" />
                 )}
                 <div className="min-w-0">
                   <h2 className="text-base font-bold font-display text-slate-900 truncate">
@@ -743,13 +743,13 @@ export function EquipmentLibraryView({
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="relative flex-1 sm:max-w-sm">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Tìm mã, tên, hãng, model, serial..."
-                  className="w-full pl-9 pr-3 py-2 min-h-[42px] text-sm border border-slate-200 rounded-lg focus:border-[#0F766E] focus:outline-none bg-white"
+                  className="w-full pl-10 pr-3.5 py-2 min-h-[42px] text-sm border border-slate-200/80 rounded-full focus:bg-white focus:outline-none bg-[#F2F2F7]/80"
                 />
               </div>
 
@@ -758,7 +758,7 @@ export function EquipmentLibraryView({
                   <button
                     type="button"
                     onClick={openBatchModal}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] text-xs sm:text-sm font-medium text-[#0F766E] border border-[#0F766E]/35 hover:bg-teal-50 rounded-lg whitespace-nowrap cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] text-xs sm:text-sm font-semibold text-[#5856D6] bg-[#5856D6]/[0.1] hover:bg-[#5856D6]/[0.16] rounded-full whitespace-nowrap cursor-pointer"
                   >
                     <FolderPlus className="w-4 h-4 shrink-0" />
                     <span>Thêm từ DM</span>
@@ -767,7 +767,7 @@ export function EquipmentLibraryView({
                 <button
                   type="button"
                   onClick={openCreateDossier}
-                  className={`inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[42px] text-xs sm:text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-lg whitespace-nowrap cursor-pointer ${
+                  className={`inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] text-xs sm:text-sm font-semibold text-white bg-gradient-to-b from-[#6E6CE8] to-[#5856D6] hover:from-[#5856D6] hover:to-[#4745B8] rounded-full shadow-[0_6px_16px_-6px_rgba(88,86,214,0.5)] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer ${
                     equipment.length === 0 ? 'col-span-2' : ''
                   }`}
                 >
@@ -780,11 +780,11 @@ export function EquipmentLibraryView({
 
           {/* Cards Grid */}
           {filteredDossiers.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-xl py-14 px-6 text-center">
-              <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-                <Images className="w-6 h-6" />
+            <div className="ios-card py-14 px-6 text-center">
+              <div className="w-14 h-14 rounded-[18px] bg-gradient-to-br from-[#5856D6]/15 to-[#818CF8]/20 text-[#5856D6] flex items-center justify-center mx-auto mb-3.5">
+                <Images className="w-7 h-7" />
               </div>
-              <p className="text-sm font-semibold text-slate-800">
+              <p className="text-sm font-semibold text-slate-900">
                 {search.trim()
                   ? 'Không tìm thấy hồ sơ thiết bị phù hợp'
                   : activeFolder
@@ -798,7 +798,7 @@ export function EquipmentLibraryView({
                 <button
                   type="button"
                   onClick={openCreateDossier}
-                  className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-lg cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-sm font-semibold text-white bg-gradient-to-b from-[#6E6CE8] to-[#5856D6] rounded-full shadow-[0_6px_16px_-6px_rgba(88,86,214,0.5)] cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   Tạo hồ sơ thiết bị mới
@@ -807,7 +807,7 @@ export function EquipmentLibraryView({
                   <button
                     type="button"
                     onClick={openBatchModal}
-                    className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-sm font-medium text-[#0F766E] border border-[#0F766E]/35 hover:bg-teal-50 rounded-lg cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] text-sm font-semibold text-[#5856D6] bg-[#5856D6]/[0.1] hover:bg-[#5856D6]/[0.16] rounded-full cursor-pointer"
                   >
                     <FolderPlus className="w-4 h-4" />
                     Chọn nhiều từ danh mục
@@ -823,7 +823,7 @@ export function EquipmentLibraryView({
                 return (
                   <article
                     key={item.id}
-                    className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl overflow-hidden flex flex-col transition-colors"
+                    className="ios-card-interactive overflow-hidden flex flex-col"
                   >
                     <button
                       type="button"

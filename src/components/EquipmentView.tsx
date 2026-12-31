@@ -200,16 +200,16 @@ export function EquipmentView({
   return (
     <div className="space-y-5">
       {/* Filter & Action Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="ios-card p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 flex-1">
           <div className="relative flex-1 min-w-[180px] sm:max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm mã, tên, model, khu vực..."
-              className="w-full pl-9 pr-3 py-2 min-h-[42px] text-sm border border-slate-200 rounded-lg focus:border-[#0F766E] focus:outline-none bg-white"
+              className="w-full pl-10 pr-3.5 py-2 min-h-[42px] text-sm border border-slate-200/80 rounded-full focus:bg-white focus:outline-none bg-[#F2F2F7]/80"
             />
           </div>
           <div className="grid grid-cols-2 sm:flex gap-2.5 sm:gap-3">
@@ -217,7 +217,7 @@ export function EquipmentView({
               value={filterCat}
               onChange={(e) => setFilterCat(e.target.value)}
               aria-label="Lọc theo hạng mục"
-              className="w-full sm:w-auto px-3 py-2 min-h-[42px] text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:border-[#0F766E] focus:outline-none"
+              className="w-full sm:w-auto px-3.5 py-2 min-h-[42px] text-sm border border-slate-200/80 rounded-full bg-[#F2F2F7]/80 text-slate-800 font-medium focus:bg-white focus:outline-none"
             >
               <option value="all">Tất cả hạng mục</option>
               {CATEGORY_OPTIONS.map((c) => (
@@ -230,7 +230,7 @@ export function EquipmentView({
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
               aria-label="Lọc theo trạng thái"
-              className="w-full sm:w-auto px-3 py-2 min-h-[42px] text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:border-[#0F766E] focus:outline-none"
+              className="w-full sm:w-auto px-3.5 py-2 min-h-[42px] text-sm border border-slate-200/80 rounded-full bg-[#F2F2F7]/80 text-slate-800 font-medium focus:bg-white focus:outline-none"
             >
               <option value="all">Tất cả trạng thái</option>
               {(Object.keys(STATUS_LABELS) as EquipmentStatus[]).map((s) => (
@@ -245,7 +245,7 @@ export function EquipmentView({
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] w-full sm:w-auto text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2 min-h-[44px] w-full sm:w-auto text-sm font-semibold text-white bg-gradient-to-b from-[#14B8A6] to-[#0D9488] hover:from-[#0D9488] hover:to-[#0F766E] rounded-full shadow-[0_6px_16px_-6px_rgba(13,148,136,0.5)] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Thêm thiết bị
@@ -253,8 +253,8 @@ export function EquipmentView({
       </div>
 
       {/* Equipment Data Grid */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-4 sm:px-6 py-3 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500">
+      <div className="ios-card overflow-hidden">
+        <div className="px-4 sm:px-6 py-3 border-b border-slate-200/60 flex items-center justify-between text-xs font-medium text-slate-500">
           <span className="tabular-nums">
             Hiển thị {filtered.length} / {equipment.length} thiết bị kỹ thuật
           </span>
@@ -271,7 +271,7 @@ export function EquipmentView({
               <button
                 type="button"
                 onClick={openCreate}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-lg cursor-pointer"
+                className="mt-4 inline-flex items-center gap-2 px-5 min-h-[44px] text-sm font-semibold text-white bg-gradient-to-b from-[#14B8A6] to-[#0D9488] rounded-full shadow-[0_6px_16px_-6px_rgba(13,148,136,0.5)] cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Thêm thiết bị đầu tiên
@@ -341,7 +341,7 @@ export function EquipmentView({
                       <button
                         type="button"
                         onClick={() => setDetailItem(item)}
-                        className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2 text-xs font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2 text-xs font-semibold text-slate-700 bg-[#F2F2F7] hover:bg-slate-200 rounded-full cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Xem</span>
@@ -349,7 +349,7 @@ export function EquipmentView({
                       <button
                         type="button"
                         onClick={() => onScheduleForEquipment(item)}
-                        className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2 text-xs font-medium text-[#0F766E] border border-[#0F766E]/30 hover:bg-teal-50 rounded-lg cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2 text-xs font-semibold text-[#007AFF] bg-[#007AFF]/[0.1] hover:bg-[#007AFF]/[0.16] rounded-full cursor-pointer"
                       >
                         <CalendarPlus className="w-3.5 h-3.5" />
                         <span>Lịch</span>
@@ -357,7 +357,7 @@ export function EquipmentView({
                       <button
                         type="button"
                         onClick={() => openEdit(item)}
-                        className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2 text-xs font-medium text-sky-700 border border-slate-200 hover:bg-sky-50 rounded-lg cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2 text-xs font-semibold text-[#0D9488] bg-[#0D9488]/[0.1] hover:bg-[#0D9488]/[0.16] rounded-full cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>Sửa</span>
@@ -366,7 +366,7 @@ export function EquipmentView({
                         type="button"
                         onClick={() => onDelete(item)}
                         aria-label="Xóa thiết bị"
-                        className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2 text-xs font-medium text-red-700 border border-slate-200 hover:bg-red-50 rounded-lg cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1 min-h-[40px] px-2 text-xs font-semibold text-[#FF3B30] bg-[#FF3B30]/[0.09] hover:bg-[#FF3B30]/[0.15] rounded-full cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Xóa</span>
@@ -732,18 +732,18 @@ export function EquipmentView({
 
           {formError && <p className="text-xs text-red-700">{formError}</p>}
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200/70">
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="flex-1 sm:flex-none px-4 min-h-[44px] text-sm font-medium text-slate-700 border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+              className="flex-1 sm:flex-none px-4 min-h-[44px] text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-full cursor-pointer"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 sm:flex-none px-4 min-h-[44px] text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] disabled:opacity-60 rounded-lg cursor-pointer"
+              className="flex-1 sm:flex-none px-5 min-h-[44px] text-sm font-semibold text-white bg-gradient-to-b from-[#0A84FF] to-[#007AFF] hover:from-[#007AFF] hover:to-[#0066D6] disabled:opacity-60 rounded-full shadow-[0_6px_16px_-6px_rgba(0,122,255,0.5)] cursor-pointer"
             >
               {saving ? 'Đang lưu...' : editing ? 'Lưu thay đổi' : 'Thêm thiết bị'}
             </button>

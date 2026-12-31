@@ -487,7 +487,7 @@ export function QuickSearchModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center p-2.5 sm:p-6 sm:pt-[10vh] bg-slate-900/45 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center p-2.5 sm:p-6 sm:pt-[9vh] bg-slate-900/35 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-label="Tìm kiếm nhanh toàn hệ thống"
@@ -495,12 +495,14 @@ export function QuickSearchModal({
       onKeyDown={handleKeyDown}
     >
       <div
-        className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]"
+        className="w-full max-w-2xl bg-white/95 backdrop-blur-2xl rounded-[28px] shadow-[0_28px_80px_-20px_rgba(15,23,42,0.35)] border border-white/80 overflow-hidden flex flex-col max-h-[86vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input Header */}
-        <div className="flex items-center gap-2.5 px-4 py-3 border-b border-slate-200">
-          <Search className="w-5 h-5 text-[#0F766E] shrink-0" />
+        <div className="flex items-center gap-2.5 px-4 sm:px-5 py-3.5 border-b border-slate-200/70">
+          <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-[#007AFF] to-[#38BDF8] flex items-center justify-center shrink-0">
+            <Search className="w-4 h-4 text-white" />
+          </div>
           <input
             ref={inputRef}
             type="text"
@@ -518,7 +520,7 @@ export function QuickSearchModal({
                 inputRef.current?.focus();
               }}
               aria-label="Xóa từ khóa"
-              className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
+              className="w-8 h-8 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-full cursor-pointer transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -526,7 +528,7 @@ export function QuickSearchModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 border border-slate-200 rounded-lg cursor-pointer shrink-0"
+            className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 rounded-full cursor-pointer shrink-0 transition-colors"
           >
             Đóng
           </button>
@@ -534,7 +536,7 @@ export function QuickSearchModal({
 
         {/* Category Tabs (shown when searching) */}
         {hasQuery && (
-          <div className="flex items-center gap-1.5 px-3 py-2 border-b border-slate-100 bg-slate-50/70 overflow-x-auto">
+          <div className="flex items-center gap-1.5 px-3.5 py-2.5 border-b border-slate-200/60 bg-[#F2F2F7]/70 overflow-x-auto">
             {TAB_LABELS.map((t) => {
               const count = counts[t.key];
               const active = tab === t.key;
@@ -543,16 +545,16 @@ export function QuickSearchModal({
                   key={t.key}
                   type="button"
                   onClick={() => setTab(t.key)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 min-h-[32px] rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 min-h-[34px] rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#0F766E] text-white'
-                      : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                      ? 'bg-[#007AFF] text-white shadow-[0_4px_12px_-4px_rgba(0,122,255,0.55)]'
+                      : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-white/90'
                   }`}
                 >
                   <span>{t.label}</span>
                   <span
-                    className={`font-mono text-[10px] px-1 rounded tabular-nums ${
-                      active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                    className={`font-mono text-[10px] px-1.5 py-0.5 rounded-full tabular-nums ${
+                      active ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'
                     }`}
                   >
                     {count}
@@ -564,36 +566,46 @@ export function QuickSearchModal({
         )}
 
         {/* Body */}
-        <div ref={listRef} className="flex-1 overflow-y-auto p-2 sm:p-3 space-y-3">
+        <div ref={listRef} className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
           {!hasQuery ? (
             <>
               <div>
-                <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                   Thao tác nhanh
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {quickActions.map((act) => (
-                    <button
-                      key={act.id}
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        act.run();
-                      }}
-                      className="flex items-center gap-2.5 px-3 min-h-[44px] rounded-xl text-left text-sm font-medium text-slate-800 bg-slate-50/70 hover:bg-teal-50/70 border border-slate-100 hover:border-teal-200 transition-colors cursor-pointer"
-                    >
-                      <span className="shrink-0">{act.icon}</span>
-                      <span className="truncate">{act.label}</span>
-                    </button>
-                  ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {quickActions.map((act, i) => {
+                    const tints = [
+                      'bg-[#0D9488]/[0.08] border-[#0D9488]/20 hover:bg-[#0D9488]/[0.14]',
+                      'bg-[#0284C7]/[0.08] border-[#0284C7]/20 hover:bg-[#0284C7]/[0.14]',
+                      'bg-[#FF3B30]/[0.08] border-[#FF3B30]/20 hover:bg-[#FF3B30]/[0.14]',
+                      'bg-[#22C55E]/[0.08] border-[#22C55E]/20 hover:bg-[#22C55E]/[0.14]',
+                    ];
+                    return (
+                      <button
+                        key={act.id}
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          act.run();
+                        }}
+                        className={`flex items-center gap-2.5 px-3.5 min-h-[48px] rounded-[16px] text-left text-sm font-semibold text-slate-900 border transition-all active:scale-[0.98] cursor-pointer ${tints[i % tints.length]}`}
+                      >
+                        <span className="w-8 h-8 rounded-[10px] bg-white shadow-xs flex items-center justify-center shrink-0">
+                          {act.icon}
+                        </span>
+                        <span className="truncate">{act.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               <div>
-                <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                   Chuyển nhanh mục
                 </p>
-                <div className="space-y-0.5">
+                <div className="bg-[#F2F2F7]/75 rounded-[20px] p-1.5 space-y-0.5">
                   {quickNavItems.map((nav) => (
                     <button
                       key={nav.id}
@@ -602,16 +614,18 @@ export function QuickSearchModal({
                         onClose();
                         nav.run();
                       }}
-                      className="w-full flex items-center justify-between gap-3 px-3 min-h-[44px] rounded-xl hover:bg-slate-50 transition-colors text-left cursor-pointer"
+                      className="w-full flex items-center justify-between gap-3 px-3 min-h-[46px] rounded-[14px] hover:bg-white hover:shadow-xs transition-all text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="shrink-0">{nav.icon}</span>
-                        <span className="text-sm font-medium text-slate-800 truncate">
+                        <span className="w-7 h-7 rounded-[9px] bg-white shadow-xs flex items-center justify-center shrink-0">
+                          {nav.icon}
+                        </span>
+                        <span className="text-sm font-semibold text-slate-800 truncate">
                           {nav.label}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs text-slate-400 font-mono tabular-nums">
+                        <span className="text-xs text-slate-500 font-mono tabular-nums">
                           {nav.meta}
                         </span>
                         <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
@@ -623,7 +637,7 @@ export function QuickSearchModal({
             </>
           ) : visibleResults.length === 0 ? (
             <div className="py-12 text-center px-4">
-              <p className="text-sm font-medium text-slate-700">
+              <p className="text-sm font-semibold text-slate-700">
                 Không tìm thấy kết quả cho &ldquo;{query.trim()}&rdquo;
               </p>
               <p className="text-xs text-slate-400 mt-1">
@@ -631,7 +645,7 @@ export function QuickSearchModal({
               </p>
             </div>
           ) : (
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               {visibleResults.map((item, idx) => {
                 const isActive = idx === activeIndex;
                 return (
@@ -641,13 +655,13 @@ export function QuickSearchModal({
                     data-idx={idx}
                     onMouseEnter={() => setActiveIndex(idx)}
                     onClick={() => selectResult(item)}
-                    className={`w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-xl border transition-colors cursor-pointer ${
+                    className={`w-full text-left flex items-start gap-3 px-3.5 py-3 rounded-[18px] border transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-teal-50/70 border-teal-200'
+                        ? 'bg-[#007AFF]/[0.08] border-[#007AFF]/25 shadow-xs'
                         : 'bg-white border-transparent hover:bg-slate-50'
                     }`}
                   >
-                    <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-9 h-9 rounded-[12px] bg-[#F2F2F7] flex items-center justify-center shrink-0 mt-0.5">
                       {item.icon}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -672,22 +686,22 @@ export function QuickSearchModal({
         </div>
 
         {/* Footer hint (desktop) */}
-        <div className="hidden sm:flex items-center justify-between px-4 py-2 border-t border-slate-100 bg-slate-50/60 text-[11px] text-slate-500">
+        <div className="hidden sm:flex items-center justify-between px-5 py-2.5 border-t border-slate-200/60 bg-[#F2F2F7]/75 text-[11px] text-slate-500">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">
+              <kbd className="px-1.5 py-0.5 rounded-md bg-white border border-slate-200/80 font-mono text-[10px]">
                 ↑↓
               </kbd>
               chọn
             </span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] inline-flex items-center">
+              <kbd className="px-1.5 py-0.5 rounded-md bg-white border border-slate-200/80 font-mono text-[10px] inline-flex items-center">
                 <CornerDownLeft className="w-2.5 h-2.5" />
               </kbd>
               mở
             </span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px]">
+              <kbd className="px-1.5 py-0.5 rounded-md bg-white border border-slate-200/80 font-mono text-[10px]">
                 Esc
               </kbd>
               đóng

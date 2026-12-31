@@ -26,7 +26,7 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
       <button
         type="button"
         onClick={handleClick}
-        className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold text-[#0F766E] bg-teal-50 hover:bg-teal-100/80 border border-teal-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer min-h-[40px]"
+        className="w-full flex items-center justify-center gap-2 px-3 py-2.5 text-xs font-semibold text-[#007AFF] bg-[#007AFF]/[0.1] hover:bg-[#007AFF]/[0.16] rounded-full transition-all whitespace-nowrap cursor-pointer min-h-[42px] active:scale-[0.98]"
       >
         <Smartphone className="w-4 h-4 shrink-0" />
         <span>Cài app về điện thoại</span>
@@ -35,7 +35,7 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
       <button
         type="button"
         onClick={handleClick}
-        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-lg transition-colors whitespace-nowrap cursor-pointer min-h-[44px]"
+        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-b from-[#0A84FF] to-[#007AFF] hover:from-[#007AFF] hover:to-[#0066D6] rounded-full shadow-[0_6px_16px_-6px_rgba(0,122,255,0.55)] transition-all whitespace-nowrap cursor-pointer min-h-[44px] active:scale-[0.98]"
       >
         <Download className="w-4 h-4 shrink-0" />
         <span>{isInstallable ? 'Cài đặt ứng dụng ngay' : 'Xem cách cài trên điện thoại'}</span>
@@ -46,7 +46,7 @@ export function PWAInstallButton({ variant = 'header' }: PWAInstallButtonProps) 
         onClick={handleClick}
         title="Cài đặt lên điện thoại"
         aria-label="Cài đặt lên điện thoại"
-        className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium text-[#0F766E] border border-[#0F766E]/30 hover:bg-teal-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
+        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#007AFF] bg-[#007AFF]/[0.1] hover:bg-[#007AFF]/[0.16] rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer min-h-[38px]"
       >
         <Smartphone className="w-4 h-4 shrink-0" />
         <span className="hidden md:inline">Cài app</span>

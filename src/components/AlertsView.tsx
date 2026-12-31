@@ -155,15 +155,15 @@ export function AlertsView({
   return (
     <div className="space-y-5">
       {/* Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      <div className="ios-card p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3">
-          <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="ios-segmented grid grid-cols-2 sm:flex">
             <button
               type="button"
               onClick={() => setTab('auto')}
-              className={`px-2.5 sm:px-3 min-h-[38px] text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-3.5 min-h-[38px] text-xs font-semibold rounded-full transition-all whitespace-nowrap cursor-pointer ${
                 tab === 'auto'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'ios-segmented-active text-slate-900'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -172,9 +172,9 @@ export function AlertsView({
             <button
               type="button"
               onClick={() => setTab('manual')}
-              className={`px-2.5 sm:px-3 min-h-[38px] text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-3.5 min-h-[38px] text-xs font-semibold rounded-full transition-all whitespace-nowrap cursor-pointer ${
                 tab === 'manual'
-                  ? 'bg-white text-slate-900 shadow-xs'
+                  ? 'ios-segmented-active text-slate-900'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -186,7 +186,7 @@ export function AlertsView({
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
             aria-label="Lọc theo mức độ"
-            className="w-full sm:w-auto px-3 py-2 min-h-[42px] text-sm border border-slate-200 rounded-lg bg-white text-slate-700"
+            className="w-full sm:w-auto px-3.5 py-2 min-h-[42px] text-sm border border-slate-200/80 rounded-full bg-[#F2F2F7]/80 text-slate-800 font-medium focus:outline-none focus:bg-white"
           >
             <option value="all">Mọi mức độ</option>
             <option value="critical">Nghiêm trọng</option>
@@ -196,21 +196,21 @@ export function AlertsView({
         </div>
 
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3">
-          <div className="flex items-center gap-2 text-xs text-slate-600">
-            <span className="whitespace-nowrap">Nhắc trước hạn:</span>
+          <div className="flex items-center gap-2 text-xs text-slate-600 bg-[#F2F2F7]/80 px-3 py-1.5 rounded-full">
+            <span className="whitespace-nowrap font-medium">Nhắc trước hạn:</span>
             <input
               type="number"
               min={1}
               max={60}
               value={leadInput}
               onChange={(e) => setLeadInput(Math.max(1, Math.min(60, Number(e.target.value) || 7)))}
-              className="w-16 px-2 py-1.5 min-h-[38px] text-xs font-mono tabular-nums border border-slate-200 rounded-lg"
+              className="w-14 px-2 py-1 min-h-[32px] text-xs font-mono font-semibold tabular-nums border border-slate-200 rounded-full bg-white text-center"
             />
             <span>ngày</span>
             <button
               type="button"
               onClick={() => onSaveLeadDays(leadInput)}
-              className="px-3 min-h-[38px] text-xs font-medium text-[#0F766E] border border-[#0F766E]/30 hover:bg-teal-50 rounded-lg whitespace-nowrap cursor-pointer"
+              className="px-3 min-h-[32px] text-xs font-semibold text-[#007AFF] bg-white hover:bg-[#007AFF]/10 rounded-full shadow-xs whitespace-nowrap cursor-pointer"
             >
               Áp dụng
             </button>
@@ -219,7 +219,7 @@ export function AlertsView({
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] w-full sm:w-auto text-sm font-semibold text-white bg-[#0F766E] hover:bg-[#115E59] rounded-lg whitespace-nowrap cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] w-full sm:w-auto text-sm font-semibold text-white bg-gradient-to-b from-[#FF453A] to-[#FF3B30] hover:from-[#FF3B30] hover:to-[#E02D22] rounded-full shadow-[0_6px_16px_-6px_rgba(255,59,48,0.5)] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Báo sự cố mới
@@ -229,120 +229,139 @@ export function AlertsView({
 
       {/* Auto Alerts List */}
       {tab === 'auto' ? (
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-6 py-3 border-b border-slate-100 text-xs text-slate-500">
+        <div className="ios-card p-4 sm:p-5 space-y-3">
+          <p className="px-1 text-xs text-slate-500">
             Hệ thống tự động quét hạn bảo dưỡng, trạng thái hỏng/bất thường và sai lệch dự toán trên dữ liệu Firestore hiện tại.
-          </div>
+          </p>
           {filteredAuto.length === 0 ? (
-            <div className="py-16 text-center text-sm text-slate-400">
+            <div className="py-14 text-center text-sm text-slate-400">
               Không có cảnh báo tự động nào trong mục này.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
-              {filteredAuto.map((item) => (
-                <div
-                  key={item.id}
-                  className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/60"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
-                      <SeverityText severity={item.severity} />
-                      <span>·</span>
-                      <span className="font-mono text-slate-600">{item.equipmentCode || '—'}</span>
-                      <span>·</span>
-                      <span>{CATEGORY_LABELS[item.category]}</span>
-                      <span>·</span>
-                      <span className="font-mono tabular-nums">{formatDateVN(item.dateRef)}</span>
-                    </div>
-                    <h3 className="text-sm font-semibold text-slate-900">{item.title}</h3>
-                    <p className="text-xs text-slate-600">{item.detail}</p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onConvertAutoAlertToTask(item)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[40px] w-full sm:w-auto text-xs font-medium text-[#0F766E] border border-[#0F766E]/30 hover:bg-teal-50 rounded-lg whitespace-nowrap shrink-0 cursor-pointer"
+            <div className="space-y-2.5">
+              {filteredAuto.map((item) => {
+                const tint =
+                  item.severity === 'critical'
+                    ? 'bg-[#FF3B30]/[0.07] border-[#FF3B30]/20'
+                    : item.severity === 'warning'
+                      ? 'bg-[#FF9500]/[0.08] border-[#FF9500]/22'
+                      : 'bg-[#007AFF]/[0.06] border-[#007AFF]/18';
+                return (
+                  <div
+                    key={item.id}
+                    className={`rounded-[18px] border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-all ${tint}`}
                   >
-                    <Wrench className="w-3.5 h-3.5" />
-                    Tạo lịch xử lý
-                  </button>
-                </div>
-              ))}
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                        <SeverityText severity={item.severity} />
+                        <span className="font-mono font-semibold text-slate-700">
+                          {item.equipmentCode || '—'}
+                        </span>
+                        <span>·</span>
+                        <span>{CATEGORY_LABELS[item.category]}</span>
+                        <span>·</span>
+                        <span className="font-mono tabular-nums">{formatDateVN(item.dateRef)}</span>
+                      </div>
+                      <h3 className="text-sm font-semibold text-slate-900">{item.title}</h3>
+                      <p className="text-xs text-slate-600">{item.detail}</p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onConvertAutoAlertToTask(item)}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] w-full sm:w-auto text-xs font-semibold text-white bg-[#007AFF] hover:bg-[#0066D6] rounded-full shadow-[0_4px_12px_-4px_rgba(0,122,255,0.45)] whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] transition-all"
+                    >
+                      <Wrench className="w-3.5 h-3.5" />
+                      Tạo lịch xử lý
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
       ) : (
         /* Manual Incident Alerts */
-        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="ios-card p-4 sm:p-5">
           {filteredManual.length === 0 ? (
-            <div className="py-16 text-center text-sm text-slate-400">
+            <div className="py-14 text-center text-sm text-slate-400">
               Chưa có sự cố nào được ghi nhận thủ công.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
-              {filteredManual.map((a) => (
-                <div
-                  key={a.id}
-                  className="px-6 py-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4 hover:bg-slate-50/60"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-500">
-                      <SeverityText severity={a.severity} />
-                      <span>·</span>
-                      <AlertStatusText status={a.status} />
-                      <span>·</span>
-                      <span className="font-mono">{a.equipmentCode || '—'}</span>
-                      <span>·</span>
-                      <span>{a.location || CATEGORY_LABELS[a.category]}</span>
+            <div className="space-y-2.5">
+              {filteredManual.map((a) => {
+                const tint =
+                  a.status === 'resolved'
+                    ? 'bg-[#22C55E]/[0.06] border-[#22C55E]/20'
+                    : a.severity === 'critical'
+                      ? 'bg-[#FF3B30]/[0.07] border-[#FF3B30]/20'
+                      : a.severity === 'warning'
+                        ? 'bg-[#FF9500]/[0.08] border-[#FF9500]/22'
+                        : 'bg-[#007AFF]/[0.06] border-[#007AFF]/18';
+                return (
+                  <div
+                    key={a.id}
+                    className={`rounded-[18px] border p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4 transition-all ${tint}`}
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                        <SeverityText severity={a.severity} />
+                        <AlertStatusText status={a.status} />
+                        <span className="font-mono font-semibold text-slate-700">
+                          {a.equipmentCode || '—'}
+                        </span>
+                        <span>·</span>
+                        <span>{a.location || CATEGORY_LABELS[a.category]}</span>
+                      </div>
+                      <h3 className="text-sm font-semibold text-slate-900">{a.title}</h3>
+                      {a.description && <p className="text-xs text-slate-600">{a.description}</p>}
+                      {a.reportedBy && (
+                        <p className="text-xs text-slate-500">Người báo: {a.reportedBy}</p>
+                      )}
+                      {a.resolutionNote && (
+                        <p className="text-xs text-emerald-900 bg-white/80 border border-emerald-200/80 rounded-xl px-3 py-2 mt-2">
+                          Hướng xử lý: {a.resolutionNote}
+                          {a.resolvedAt ? ` (${formatDateVN(a.resolvedAt)})` : ''}
+                        </p>
+                      )}
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-900">{a.title}</h3>
-                    {a.description && <p className="text-xs text-slate-600">{a.description}</p>}
-                    {a.reportedBy && (
-                      <p className="text-xs text-slate-400">Người báo: {a.reportedBy}</p>
-                    )}
-                    {a.resolutionNote && (
-                      <p className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md px-2.5 py-1.5 mt-2">
-                        Hướng xử lý: {a.resolutionNote}
-                        {a.resolvedAt ? ` (${formatDateVN(a.resolvedAt)})` : ''}
-                      </p>
-                    )}
-                  </div>
 
-                  <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
-                    {a.status === 'open' && (
+                    <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                      {a.status === 'open' && (
+                        <button
+                          type="button"
+                          onClick={() => onAcknowledgeAlert(a)}
+                          className="flex-1 sm:flex-none px-3.5 min-h-[40px] text-xs font-semibold text-amber-800 bg-white border border-amber-200 hover:bg-amber-50 rounded-full whitespace-nowrap cursor-pointer"
+                        >
+                          Tiếp nhận
+                        </button>
+                      )}
+                      {a.status !== 'resolved' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResolving(a);
+                            setResolutionNote(a.resolutionNote || '');
+                          }}
+                          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-4 min-h-[40px] text-xs font-semibold text-white bg-gradient-to-b from-[#34D399] to-[#16A34A] hover:from-[#22C55E] hover:to-[#15803D] rounded-full shadow-[0_4px_12px_-4px_rgba(22,163,74,0.45)] whitespace-nowrap cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Đã khắc phục
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => onAcknowledgeAlert(a)}
-                        className="flex-1 sm:flex-none px-3 min-h-[40px] text-xs font-medium text-amber-800 border border-amber-300 hover:bg-amber-50 rounded-lg whitespace-nowrap cursor-pointer"
+                        onClick={() => onDeleteAlert(a)}
+                        title="Xóa cảnh báo"
+                        aria-label="Xóa cảnh báo"
+                        className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 hover:text-red-700 bg-white/80 hover:bg-red-50 rounded-full cursor-pointer"
                       >
-                        Tiếp nhận
+                        <Trash2 className="w-4 h-4" />
                       </button>
-                    )}
-                    {a.status !== 'resolved' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setResolving(a);
-                          setResolutionNote(a.resolutionNote || '');
-                        }}
-                        className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-3 min-h-[40px] text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg whitespace-nowrap cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Đã khắc phục
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onDeleteAlert(a)}
-                      title="Xóa cảnh báo"
-                      aria-label="Xóa cảnh báo"
-                      className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 hover:text-red-700 hover:bg-red-50 border border-slate-200 sm:border-0 rounded-lg cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
