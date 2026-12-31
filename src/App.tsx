@@ -117,6 +117,8 @@ function MainApp() {
   const [dossiers, setDossiers] = useState<EquipmentDossier[]>([]);
   const [tasks, setTasks] = useState<MaintenanceTask[]>([]);
   const [externalRepairs, setExternalRepairs] = useState<ExternalRepairRecord[]>([]);
+  const [repairSyncError, setRepairSyncError] = useState<string | null>(null);
+  const [repairRetryTick, setRepairRetryTick] = useState(0);
   const [alerts, setAlerts] = useState<AlertRecord[]>([]);
   const [costs, setCosts] = useState<CostRecord[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -174,6 +176,7 @@ function MainApp() {
         setDossiers([]);
         setTasks([]);
         setExternalRepairs([]);
+        setRepairSyncError(null);
         setAlerts([]);
         setCosts([]);
         setSettings(null);
@@ -217,11 +220,6 @@ function MainApp() {
     );
     const dossierQ = query(
       collection(db, 'equipmentDossiers'),
-      where('ownerId', '==', uid),
-      limit(300)
-    );
-    const repairQ = query(
-      collection(db, 'externalRepairs'),
       where('ownerId', '==', uid),
       limit(300)
     );
@@ -291,21 +289,6 @@ function MainApp() {
       }
     );
 
-    const unsubRepairs = onSnapshot(
-      repairQ,
-      (snap) => {
-        setExternalRepairs(
-          snap.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as Omit<ExternalRepairRecord, 'id'>),
-          }))
-        );
-      },
-      (err) => {
-        console.warn('externalRepairs sync error:', err.message);
-      }
-    );
-
     const settingsRef = doc(db, 'appSettings', uid);
     const unsubSettings = onSnapshot(
       settingsRef,
@@ -332,10 +315,44 @@ function MainApp() {
       unsubCost();
       unsubFolders();
       unsubDossiers();
-      unsubRepairs();
       unsubSettings();
     };
   }, [authReady, uid, emailVerified]);
+
+  // Dedicated listener for externalRepairs so it can reconnect independently on retry
+  useEffect(() => {
+    if (!authReady || !uid || !emailVerified) return;
+    setRepairSyncError(null);
+    const repairQ = query(
+      collection(db, 'externalRepairs'),
+      where('ownerId', '==', uid),
+      limit(300)
+    );
+    const unsubRepairs = onSnapshot(
+      repairQ,
+      (snap) => {
+        setRepairSyncError(null);
+        setExternalRepairs(
+          snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<ExternalRepairRecord, 'id'>),
+          }))
+        );
+      },
+      (err) => {
+        console.warn('externalRepairs sync error:', err.message);
+        const msg = err.message || '';
+        if (msg.toLowerCase().includes('permission')) {
+          setRepairSyncError(
+            'Chưa cấp quyền đọc/ghi Firestore cho mục Sửa chữa bên ngoài. Vui lòng cập nhật và Publish lại tệp firestore.rules trên Firebase Console.'
+          );
+        } else {
+          setRepairSyncError(`Lỗi đồng bộ phiếu sửa chữa từ Firestore: ${msg}`);
+        }
+      }
+    );
+    return () => unsubRepairs();
+  }, [authReady, uid, emailVerified, repairRetryTick]);
 
   const alertLeadDays = settings?.alertLeadDays || 7;
   const autoAlerts = useMemo(
@@ -869,6 +886,17 @@ function MainApp() {
     try {
       if (existingId) {
         await updateDoc(doc(db, 'externalRepairs', id), payload);
+        setExternalRepairs((prev) =>
+          prev.map((r) =>
+            r.id === id
+              ? {
+                  ...r,
+                  ...payload,
+                  updatedAt: new Date().toISOString(),
+                }
+              : r
+          )
+        );
         showToast(`Đã cập nhật phiếu sửa chữa "${payload.equipmentName}".`);
       } else {
         await setDoc(doc(db, 'externalRepairs', id), {
@@ -876,7 +904,38 @@ function MainApp() {
           ...payload,
           createdAt: serverTimestamp(),
         });
+        const optimisticRecord: ExternalRepairRecord = {
+          id,
+          ownerId: uid,
+          equipmentId: payload.equipmentId,
+          equipmentCode: payload.equipmentCode,
+          equipmentName: payload.equipmentName,
+          category: payload.category,
+          location: payload.location,
+          sentDate: payload.sentDate,
+          quantitySent: payload.quantitySent,
+          issueDescription: payload.issueDescription,
+          vendor: payload.vendor,
+          vendorContact: payload.vendorContact,
+          expectedReturnDate: payload.expectedReturnDate,
+          receivedDate: payload.receivedDate,
+          quantityReceived: payload.quantityReceived,
+          repairResult: payload.repairResult,
+          repairCost: payload.repairCost,
+          warrantyMonths: payload.warrantyMonths,
+          warrantyUntil: payload.warrantyUntil,
+          warrantyNotes: payload.warrantyNotes,
+          status: payload.status,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        setExternalRepairs((prev) =>
+          prev.some((r) => r.id === id) ? prev : [optimisticRecord, ...prev]
+        );
         showToast(`Đã ghi nhận gửi sửa "${payload.equipmentName}".`);
+      }
+      if (repairSyncError) {
+        setRepairRetryTick((n) => n + 1);
       }
     } catch (err) {
       const msg = formatRepairError(err);
@@ -902,17 +961,20 @@ function MainApp() {
     if (!uid) return;
     const safeRecDate = cleanStr(payload.receivedDate, 20) || todayISO();
     const safeCost = cleanNum(payload.repairCost, 0, 100000000000);
+    const updates = {
+      receivedDate: safeRecDate,
+      quantityReceived: cleanNum(payload.quantityReceived, 0, 10000),
+      repairResult: cleanStr(payload.repairResult, 1000),
+      repairCost: safeCost,
+      warrantyMonths: cleanNum(payload.warrantyMonths, 0, 120),
+      warrantyUntil: cleanStr(payload.warrantyUntil, 20),
+      warrantyNotes: cleanStr(payload.warrantyNotes, 500),
+      status: payload.status,
+    };
     try {
       const batch = writeBatch(db);
       batch.update(doc(db, 'externalRepairs', record.id), {
-        receivedDate: safeRecDate,
-        quantityReceived: cleanNum(payload.quantityReceived, 0, 10000),
-        repairResult: cleanStr(payload.repairResult, 1000),
-        repairCost: safeCost,
-        warrantyMonths: cleanNum(payload.warrantyMonths, 0, 120),
-        warrantyUntil: cleanStr(payload.warrantyUntil, 20),
-        warrantyNotes: cleanStr(payload.warrantyNotes, 500),
-        status: payload.status,
+        ...updates,
         updatedAt: serverTimestamp(),
       });
 
@@ -937,6 +999,20 @@ function MainApp() {
       }
 
       await batch.commit();
+      setExternalRepairs((prev) =>
+        prev.map((r) =>
+          r.id === record.id
+            ? {
+                ...r,
+                ...updates,
+                updatedAt: new Date().toISOString(),
+              }
+            : r
+        )
+      );
+      if (repairSyncError) {
+        setRepairRetryTick((n) => n + 1);
+      }
       showToast(
         payload.logCost && safeCost > 0
           ? 'Đã cập nhật nhận hàng, bảo hành và ghi vào Sổ chi phí.'
@@ -952,6 +1028,7 @@ function MainApp() {
   const handleDeleteExternalRepair = async (record: ExternalRepairRecord) => {
     try {
       await deleteDoc(doc(db, 'externalRepairs', record.id));
+      setExternalRepairs((prev) => prev.filter((r) => r.id !== record.id));
       showToast(`Đã xóa phiếu sửa chữa "${record.equipmentName}".`);
     } catch (err) {
       showToast(formatRepairError(err), 'err');
@@ -1266,7 +1343,9 @@ function MainApp() {
             <PWAInstallButton variant="header" />
             <button
               type="button"
-              onClick={() => exportFullReportExcel(equipment, tasks, alerts, costs)}
+              onClick={() =>
+                exportFullReportExcel(equipment, tasks, alerts, costs, externalRepairs)
+              }
               className="inline-flex items-center justify-center gap-2 px-2.5 sm:px-3.5 py-2 min-h-[40px] text-xs font-semibold text-slate-800 bg-white/90 hover:bg-white border border-black/[0.06] rounded-full shadow-[0_2px_8px_-2px_rgba(15,23,42,0.08)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-95"
               aria-label="Xuất báo cáo Excel"
             >
@@ -1365,6 +1444,9 @@ function MainApp() {
                 <ExternalRepairsView
                   equipment={equipment}
                   repairs={externalRepairs}
+                  syncError={repairSyncError}
+                  onRetrySync={() => setRepairRetryTick((n) => n + 1)}
+                  onNotify={showToast}
                   onSaveRepair={handleSaveExternalRepair}
                   onReceiveRepair={handleReceiveExternalRepair}
                   onDeleteRepair={handleDeleteExternalRepair}
@@ -1400,13 +1482,17 @@ function MainApp() {
                   }}
                   onSaveCost={handleSaveCost}
                   onDeleteCost={handleDeleteCost}
-                  onExportExcel={() => exportFullReportExcel(equipment, tasks, alerts, costs)}
+                  onExportExcel={() =>
+                    exportFullReportExcel(equipment, tasks, alerts, costs, externalRepairs)
+                  }
                 />
               )}
               {active === 'excel' && (
                 <ExcelView
                   onImportParsed={handleImportExcel}
-                  onExportFullReport={() => exportFullReportExcel(equipment, tasks, alerts, costs)}
+                  onExportFullReport={() =>
+                    exportFullReportExcel(equipment, tasks, alerts, costs, externalRepairs)
+                  }
                   totalEquipment={equipment.length}
                   totalTasks={tasks.length}
                   totalCosts={costs.length}
@@ -1459,7 +1545,9 @@ function MainApp() {
           setActive('repairs');
           setRepairCreateTrigger((n) => n + 1);
         }}
-        onExportExcel={() => exportFullReportExcel(equipment, tasks, alerts, costs)}
+        onExportExcel={() =>
+          exportFullReportExcel(equipment, tasks, alerts, costs, externalRepairs)
+        }
       />
       <OfflineBanner />
       <AppUpdateBanner update={appUpdate} />

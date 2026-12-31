@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Building2,
   CalendarDays,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  FileSpreadsheet,
   PackageCheck,
   Pencil,
   Phone,
   Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
   Trash2,
@@ -36,6 +39,7 @@ import {
   matchesSearch,
   todayISO,
 } from '../utils/format';
+import { exportExternalRepairsExcel } from '../utils/excel';
 import { Modal } from './Modal';
 import {
   ExternalRepairStatusText,
@@ -49,6 +53,9 @@ type WarrantyFilter = 'all' | 'active' | 'expiring' | 'expired';
 interface ExternalRepairsViewProps {
   equipment: Equipment[];
   repairs: ExternalRepairRecord[];
+  syncError?: string | null;
+  onRetrySync?: () => void;
+  onNotify?: (text: string, kind?: 'ok' | 'err') => void;
   onSaveRepair: (
     data: Omit<ExternalRepairRecord, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
     existingId?: string
@@ -119,6 +126,9 @@ function makeEmptyForm(defaultDate: string) {
 export function ExternalRepairsView({
   equipment,
   repairs,
+  syncError,
+  onRetrySync,
+  onNotify,
   onSaveRepair,
   onReceiveRepair,
   onDeleteRepair,
@@ -438,7 +448,23 @@ export function ExternalRepairsView({
         },
         editing?.id
       );
-      setSelectedDate(form.sentDate || today);
+      const targetDate = form.sentDate || today;
+      setSelectedDate(targetDate);
+      setSearch('');
+      if (viewMode === 'all') {
+        if (statusFilter !== 'all' && statusFilter !== nextStatus) {
+          setStatusFilter('all');
+        }
+        if (categoryFilter !== 'all' && categoryFilter !== form.category) {
+          setCategoryFilter('all');
+        }
+      } else if (
+        viewMode === 'warranty' &&
+        !form.warrantyUntil &&
+        !(Number(form.warrantyMonths) > 0)
+      ) {
+        setViewMode('daily');
+      }
       setFormOpen(false);
       setEditing(null);
     } catch (err) {
@@ -690,6 +716,31 @@ export function ExternalRepairsView({
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      {syncError && (
+        <div
+          role="alert"
+          className="rounded-[20px] bg-[#FFF1F0] border border-[#FF3B30]/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_6px_18px_-8px_rgba(255,59,48,0.28)]"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertTriangle className="w-5 h-5 text-[#FF3B30] shrink-0 mt-0.5" />
+            <div className="text-xs sm:text-sm text-[#991B1B] leading-snug">
+              <p className="font-bold">Chưa đồng bộ được danh sách từ Firestore</p>
+              <p className="mt-0.5 text-[#B91C1C]/90">{syncError}</p>
+            </div>
+          </div>
+          {onRetrySync && (
+            <button
+              type="button"
+              onClick={onRetrySync}
+              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[38px] text-xs font-semibold text-white bg-[#FF3B30] hover:bg-[#DC2626] rounded-full shrink-0 cursor-pointer active:scale-[0.97]"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Thử tải lại
+            </button>
+          )}
+        </div>
+      )}
+
       {/* 4 Floating Color-Coded KPI Cards */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <div className="rounded-[22px] p-4 sm:p-5 bg-gradient-to-br from-[#FFF1F5] via-[#FFF8FA] to-white border border-pink-200/70 shadow-[0_2px_4px_rgba(236,72,153,0.04),0_10px_24px_-10px_rgba(236,72,153,0.22)]">
@@ -811,14 +862,58 @@ export function ExternalRepairsView({
               />
             </div>
 
-            <button
-              type="button"
-              onClick={() => openCreateModal()}
-              className="inline-flex items-center justify-center gap-2 px-5 min-h-[42px] text-sm font-semibold text-white bg-gradient-to-r from-[#EC4899] to-[#FB7185] hover:opacity-95 rounded-full shadow-[0_6px_16px_-4px_rgba(236,72,153,0.45)] transition-all whitespace-nowrap cursor-pointer active:scale-[0.98]"
-            >
-              <Plus className="w-4 h-4" strokeWidth={2.4} />
-              Ghi nhận gửi sửa
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (repairs.length === 0) {
+                    onNotify?.('Chưa có phiếu sửa chữa nào để xuất báo cáo.', 'err');
+                    return;
+                  }
+                  const exportList =
+                    viewMode === 'all' &&
+                    (statusFilter !== 'all' || categoryFilter !== 'all' || search.trim())
+                      ? allRecords
+                      : viewMode === 'warranty'
+                        ? warrantyRecords
+                        : repairs;
+                  if (exportList.length === 0) {
+                    onNotify?.('Không có dữ liệu phù hợp bộ lọc để xuất Excel.', 'err');
+                    return;
+                  }
+                  const isFiltered = exportList.length !== repairs.length;
+                  exportExternalRepairsExcel(exportList, {
+                    titleSuffix:
+                      viewMode === 'warranty'
+                        ? 'DANH SÁCH BẢO HÀNH'
+                        : isFiltered
+                          ? 'THEO BỘ LỌC'
+                          : undefined,
+                    fileTag:
+                      viewMode === 'warranty'
+                        ? `BaoHanh_${today}`
+                        : isFiltered
+                          ? `Loc_${today}`
+                          : today,
+                  });
+                  onNotify?.(`Đã xuất báo cáo Excel (${exportList.length} phiếu sửa chữa ngoài).`);
+                }}
+                disabled={repairs.length === 0}
+                className="inline-flex items-center justify-center gap-2 px-4 min-h-[42px] text-sm font-semibold text-[#15803D] bg-white/95 hover:bg-emerald-50 disabled:opacity-50 border border-emerald-200/80 rounded-full shadow-[0_4px_12px_-4px_rgba(22,163,74,0.16)] transition-all whitespace-nowrap cursor-pointer active:scale-[0.98]"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[#16A34A]" />
+                <span>Xuất Excel</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openCreateModal()}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 min-h-[42px] text-sm font-semibold text-white bg-gradient-to-r from-[#EC4899] to-[#FB7185] hover:opacity-95 rounded-full shadow-[0_6px_16px_-4px_rgba(236,72,153,0.45)] transition-all whitespace-nowrap cursor-pointer active:scale-[0.98]"
+              >
+                <Plus className="w-4 h-4" strokeWidth={2.4} />
+                Ghi nhận gửi sửa
+              </button>
+            </div>
           </div>
         </div>
 
@@ -928,7 +1023,7 @@ export function ExternalRepairsView({
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 tabular-nums">
+              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-slate-600 tabular-nums">
                 <span>
                   <strong className="text-slate-900">{dailySummary.slipsCount}</strong> phiếu
                 </span>
@@ -945,6 +1040,24 @@ export function ExternalRepairsView({
                       {formatVNDShort(dailySummary.totalCost)}
                     </strong>
                   </span>
+                )}
+                {dailyRecords.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      exportExternalRepairsExcel(dailyRecords, {
+                        titleSuffix: `NGÀY ${formatDateVN(selectedDate)}`,
+                        fileTag: `Ngay_${selectedDate}`,
+                      });
+                      onNotify?.(
+                        `Đã xuất báo cáo Excel ngày ${formatDateVN(selectedDate)} (${dailyRecords.length} phiếu).`
+                      );
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 min-h-[32px] rounded-full text-xs font-semibold text-[#15803D] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/70 transition-all cursor-pointer active:scale-[0.97]"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-[#16A34A]" />
+                    Xuất ngày
+                  </button>
                 )}
               </div>
             </div>
@@ -1007,14 +1120,25 @@ export function ExternalRepairsView({
               <p className="text-xs text-slate-500 max-w-md mx-auto">
                 Bấm nút bên dưới để ghi nhận thiết bị, số lượng gửi, tình trạng hư hỏng và nhà cung cấp sửa chữa.
               </p>
-              <button
-                type="button"
-                onClick={() => openCreateModal(selectedDate)}
-                className="inline-flex items-center justify-center gap-2 px-5 min-h-[42px] text-xs font-semibold text-white bg-gradient-to-r from-[#EC4899] to-[#FB7185] rounded-full shadow-[0_6px_16px_-4px_rgba(236,72,153,0.45)] cursor-pointer active:scale-[0.98]"
-              >
-                <Plus className="w-4 h-4" />
-                Ghi nhận gửi sửa ngày {formatDateVN(selectedDate)}
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => openCreateModal(selectedDate)}
+                  className="inline-flex items-center justify-center gap-2 px-5 min-h-[42px] text-xs font-semibold text-white bg-gradient-to-r from-[#EC4899] to-[#FB7185] rounded-full shadow-[0_6px_16px_-4px_rgba(236,72,153,0.45)] cursor-pointer active:scale-[0.98]"
+                >
+                  <Plus className="w-4 h-4" />
+                  Ghi nhận gửi sửa ngày {formatDateVN(selectedDate)}
+                </button>
+                {repairs.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setViewMode('all')}
+                    className="inline-flex items-center justify-center gap-2 px-5 min-h-[42px] text-xs font-semibold text-[#BE185D] bg-pink-50 hover:bg-pink-100 rounded-full cursor-pointer active:scale-[0.98]"
+                  >
+                    Xem tất cả {repairs.length} phiếu
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="space-y-3">{dailyRecords.map(renderSlipCard)}</div>

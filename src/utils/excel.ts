@@ -7,6 +7,7 @@ import type {
   EquipmentCategory,
   EquipmentPriority,
   EquipmentStatus,
+  ExternalRepairRecord,
   MaintenanceTask,
   TaskStatus,
   TaskType,
@@ -16,6 +17,7 @@ import {
   ALERT_STATUS_LABELS,
   CATEGORY_LABELS,
   COST_TYPE_LABELS,
+  EXTERNAL_REPAIR_STATUS_LABELS,
   PRIORITY_LABELS,
   STATUS_LABELS,
   TASK_STATUS_LABELS,
@@ -23,6 +25,8 @@ import {
 } from '../types';
 import {
   addDaysISO,
+  daysUntil,
+  formatDateVN,
   formatIntervalVN,
   intervalToDays,
   normalizeDateInput,
@@ -403,11 +407,242 @@ export function downloadExcelTemplate(): void {
   XLSX.writeFile(wb, 'Mau_Nhap_Thiet_Bi_Va_Lich_Bao_Tri_Resort.xlsx');
 }
 
+function getWarrantyExportStatus(warrantyUntil: string): { label: string; daysLeft: string } {
+  if (!warrantyUntil) return { label: 'Không bảo hành', daysLeft: '' };
+  const diff = daysUntil(warrantyUntil);
+  if (diff === null) return { label: 'Không rõ', daysLeft: '' };
+  if (diff < 0) return { label: 'Đã hết bảo hành', daysLeft: `Quá ${Math.abs(diff)} ngày` };
+  if (diff <= 15) {
+    return {
+      label: 'Sắp hết bảo hành',
+      daysLeft: diff === 0 ? 'Hết hôm nay' : `Còn ${diff} ngày`,
+    };
+  }
+  return { label: 'Còn bảo hành', daysLeft: `Còn ${diff} ngày` };
+}
+
+function buildExternalRepairRows(repairs: ExternalRepairRecord[]) {
+  return [...repairs]
+    .sort((a, b) => b.sentDate.localeCompare(a.sentDate))
+    .map((r, idx) => {
+      const missing =
+        r.status === 'cancelled'
+          ? 0
+          : Math.max(0, (r.quantitySent || 0) - (r.quantityReceived || 0));
+      const warranty = getWarrantyExportStatus(r.warrantyUntil);
+      return {
+        STT: idx + 1,
+        'Ngày gửi sửa': formatDateVN(r.sentDate),
+        'Mã thiết bị': r.equipmentCode || '',
+        'Tên thiết bị': r.equipmentName || '',
+        'Hạng mục': CATEGORY_LABELS[r.category],
+        'Khu vực': r.location || '',
+        'SL gửi': r.quantitySent || 0,
+        'SL nhận thực tế': r.quantityReceived || 0,
+        'Còn thiếu': missing,
+        'Tình trạng hư hỏng': r.issueDescription || '',
+        'Nhà cung cấp': r.vendor || '',
+        'Liên hệ NCC': r.vendorContact || '',
+        'Ngày dự kiến nhận': r.expectedReturnDate ? formatDateVN(r.expectedReturnDate) : '',
+        'Ngày nhận thực tế': r.receivedDate ? formatDateVN(r.receivedDate) : '',
+        'Kết quả sửa chữa': r.repairResult || '',
+        'Chi phí (VND)': r.repairCost || 0,
+        'Thời hạn BH (tháng)': r.warrantyMonths || 0,
+        'Hạn bảo hành': r.warrantyUntil ? formatDateVN(r.warrantyUntil) : '',
+        'Trạng thái BH': warranty.label,
+        'Số ngày BH': warranty.daysLeft,
+        'Ghi chú bảo hành': r.warrantyNotes || '',
+        'Trạng thái phiếu': EXTERNAL_REPAIR_STATUS_LABELS[r.status],
+      };
+    });
+}
+
+const REPAIR_COL_WIDTHS = [
+  { wch: 6 },  // STT
+  { wch: 14 }, // Ngày gửi
+  { wch: 13 }, // Mã TB
+  { wch: 28 }, // Tên TB
+  { wch: 20 }, // Hạng mục
+  { wch: 20 }, // Khu vực
+  { wch: 8 },  // SL gửi
+  { wch: 14 }, // SL nhận
+  { wch: 10 }, // Còn thiếu
+  { wch: 34 }, // Tình trạng hư hỏng
+  { wch: 26 }, // NCC
+  { wch: 20 }, // Liên hệ NCC
+  { wch: 16 }, // Dự kiến nhận
+  { wch: 16 }, // Nhận thực tế
+  { wch: 30 }, // Kết quả sửa
+  { wch: 16 }, // Chi phí
+  { wch: 16 }, // Thời hạn BH
+  { wch: 14 }, // Hạn BH
+  { wch: 18 }, // Trạng thái BH
+  { wch: 15 }, // Số ngày BH
+  { wch: 28 }, // Ghi chú BH
+  { wch: 16 }, // Trạng thái phiếu
+];
+
+export function exportExternalRepairsExcel(
+  repairs: ExternalRepairRecord[],
+  options?: { titleSuffix?: string; fileTag?: string }
+): void {
+  const wb = XLSX.utils.book_new();
+  const today = todayISO();
+
+  const activeList = repairs.filter((r) => r.status !== 'cancelled');
+  const totalSent = activeList.reduce((s, r) => s + (r.quantitySent || 0), 0);
+  const totalReceived = activeList.reduce((s, r) => s + (r.quantityReceived || 0), 0);
+  const totalMissing = activeList.reduce(
+    (s, r) => s + Math.max(0, (r.quantitySent || 0) - (r.quantityReceived || 0)),
+    0
+  );
+  const totalCost = activeList.reduce((s, r) => s + (r.repairCost || 0), 0);
+
+  const countSent = repairs.filter((r) => r.status === 'sent').length;
+  const countPartial = repairs.filter((r) => r.status === 'partial_received').length;
+  const countCompleted = repairs.filter((r) => r.status === 'completed').length;
+  const countCancelled = repairs.filter((r) => r.status === 'cancelled').length;
+
+  const warrantyActive = activeList.filter((r) => {
+    const diff = r.warrantyUntil ? daysUntil(r.warrantyUntil) : null;
+    return diff !== null && diff >= 0;
+  });
+  const warrantyExpiring = warrantyActive.filter((r) => {
+    const diff = r.warrantyUntil ? daysUntil(r.warrantyUntil) : null;
+    return diff !== null && diff >= 0 && diff <= 15;
+  });
+
+  // Summary Sheet (KPIs + Vendor Breakdown)
+  const summaryData: (string | number)[][] = [
+    [
+      options?.titleSuffix
+        ? `BÁO CÁO SỬA CHỮA THIẾT BỊ BÊN NGOÀI - ${options.titleSuffix}`
+        : 'BÁO CÁO SỬA CHỮA THIẾT BỊ BÊN NGOÀI',
+    ],
+    ['Ngày xuất báo cáo', formatDateVN(today)],
+    [],
+    ['CHỈ SỐ TỔNG HỢP', 'GIÁ TRỊ'],
+    ['Tổng số phiếu ghi nhận', repairs.length],
+    ['Phiếu đang gửi sửa', countSent],
+    ['Phiếu nhận một phần', countPartial],
+    ['Phiếu đã nhận đủ', countCompleted],
+    ['Phiếu đã hủy', countCancelled],
+    ['Tổng số lượng gửi sửa', totalSent],
+    ['Tổng số lượng nhận thực tế', totalReceived],
+    ['Số lượng còn thiếu / chưa nhận', totalMissing],
+    ['Phiếu còn bảo hành sau sửa', warrantyActive.length],
+    ['Phiếu sắp hết bảo hành (≤ 15 ngày)', warrantyExpiring.length],
+    ['Tổng chi phí sửa chữa (VND)', totalCost],
+    [],
+    ['THỐNG KÊ THEO NHÀ CUNG CẤP', 'Số phiếu', 'SL gửi', 'SL nhận', 'Còn thiếu', 'Tổng chi phí (VND)'],
+  ];
+
+  const byVendor = new Map<
+    string,
+    { count: number; sent: number; received: number; missing: number; cost: number }
+  >();
+  for (const r of activeList) {
+    const key = r.vendor.trim() || 'Chưa rõ nhà cung cấp';
+    const curr = byVendor.get(key) || { count: 0, sent: 0, received: 0, missing: 0, cost: 0 };
+    curr.count += 1;
+    curr.sent += r.quantitySent || 0;
+    curr.received += r.quantityReceived || 0;
+    curr.missing += Math.max(0, (r.quantitySent || 0) - (r.quantityReceived || 0));
+    curr.cost += r.repairCost || 0;
+    byVendor.set(key, curr);
+  }
+
+  for (const [vendor, stat] of Array.from(byVendor.entries()).sort(
+    (a, b) => b[1].cost - a[1].cost
+  )) {
+    summaryData.push([vendor, stat.count, stat.sent, stat.received, stat.missing, stat.cost]);
+  }
+
+  const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
+  wsSummary['!cols'] = [
+    { wch: 36 },
+    { wch: 16 },
+    { wch: 12 },
+    { wch: 12 },
+    { wch: 12 },
+    { wch: 22 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'TongHop');
+
+  // Detail Sheet
+  const detailRows = buildExternalRepairRows(repairs);
+  const wsDetail = XLSX.utils.json_to_sheet(
+    detailRows.length > 0
+      ? detailRows
+      : [
+          {
+            'Ghi chú': 'Chưa có phiếu sửa chữa ngoài nào trong phạm vi xuất báo cáo.',
+          },
+        ]
+  );
+  wsDetail['!cols'] = REPAIR_COL_WIDTHS;
+  XLSX.utils.book_append_sheet(wb, wsDetail, 'SuaChuaNgoai');
+
+  // Warranty Sheet
+  const warrantyRows = activeList
+    .filter((r) => Boolean(r.warrantyUntil) || (r.warrantyMonths || 0) > 0)
+    .sort((a, b) => {
+      if (!a.warrantyUntil && !b.warrantyUntil) return 0;
+      if (!a.warrantyUntil) return 1;
+      if (!b.warrantyUntil) return -1;
+      return a.warrantyUntil.localeCompare(b.warrantyUntil);
+    })
+    .map((r, idx) => {
+      const w = getWarrantyExportStatus(r.warrantyUntil);
+      return {
+        STT: idx + 1,
+        'Mã thiết bị': r.equipmentCode || '',
+        'Tên thiết bị': r.equipmentName || '',
+        'Nhà cung cấp': r.vendor || '',
+        'Liên hệ NCC': r.vendorContact || '',
+        'SL đã nhận': r.quantityReceived || r.quantitySent || 0,
+        'Ngày nhận lại': r.receivedDate ? formatDateVN(r.receivedDate) : '',
+        'Thời hạn BH (tháng)': r.warrantyMonths || 0,
+        'Hạn bảo hành': r.warrantyUntil ? formatDateVN(r.warrantyUntil) : '',
+        'Trạng thái BH': w.label,
+        'Còn lại': w.daysLeft,
+        'Kết quả sửa chữa': r.repairResult || '',
+        'Ghi chú BH': r.warrantyNotes || '',
+      };
+    });
+
+  const wsWarranty = XLSX.utils.json_to_sheet(
+    warrantyRows.length > 0
+      ? warrantyRows
+      : [{ 'Ghi chú': 'Chưa có thiết bị nào được cập nhật bảo hành sau sửa chữa.' }]
+  );
+  wsWarranty['!cols'] = [
+    { wch: 6 },
+    { wch: 13 },
+    { wch: 28 },
+    { wch: 26 },
+    { wch: 20 },
+    { wch: 12 },
+    { wch: 15 },
+    { wch: 16 },
+    { wch: 14 },
+    { wch: 18 },
+    { wch: 15 },
+    { wch: 30 },
+    { wch: 28 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsWarranty, 'BaoHanh');
+
+  const safeTag = (options?.fileTag || today).replace(/[^a-zA-Z0-9_-]/g, '_');
+  XLSX.writeFile(wb, `Bao_Cao_Sua_Chua_Ngoai_${safeTag}.xlsx`);
+}
+
 export function exportFullReportExcel(
   equipment: Equipment[],
   tasks: MaintenanceTask[],
   alerts: AlertRecord[],
-  costs: CostRecord[]
+  costs: CostRecord[],
+  externalRepairs: ExternalRepairRecord[] = []
 ): void {
   const wb = XLSX.utils.book_new();
 
@@ -445,6 +680,12 @@ export function exportFullReportExcel(
     'Ghi chú': t.notes,
   }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(taskRows), 'LichBaoTri');
+
+  if (externalRepairs.length > 0) {
+    const wsRepairs = XLSX.utils.json_to_sheet(buildExternalRepairRows(externalRepairs));
+    wsRepairs['!cols'] = REPAIR_COL_WIDTHS;
+    XLSX.utils.book_append_sheet(wb, wsRepairs, 'SuaChuaNgoai');
+  }
 
   const alertRows = alerts.map((a) => ({
     'Mã thiết bị': a.equipmentCode,
