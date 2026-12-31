@@ -32,6 +32,8 @@ import type {
   Equipment,
   EquipmentDossier,
   EquipmentFolder,
+  ExternalRepairRecord,
+  ExternalRepairStatus,
   MaintenanceTask,
   NavSection,
 } from './types';
@@ -51,6 +53,7 @@ import { DashboardView } from './components/DashboardView';
 import { useAutoUpdate } from './hooks/useAutoUpdate';
 import { EquipmentLibraryView } from './components/EquipmentLibraryView';
 import { EquipmentView } from './components/EquipmentView';
+import { ExternalRepairsView } from './components/ExternalRepairsView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ExcelView } from './components/ExcelView';
 import { GuideView } from './components/GuideView';
@@ -78,6 +81,10 @@ const SECTION_TITLES: Record<NavSection, { title: string; subtitle: string }> = 
   schedule: {
     title: 'Lịch bảo dưỡng & sửa chữa',
     subtitle: 'Lập kế hoạch có ngày bắt đầu/kết thúc, xem trước theo tuần, tháng hoặc danh sách',
+  },
+  repairs: {
+    title: 'Sửa chữa thiết bị bên ngoài',
+    subtitle: 'Theo dõi thiết bị gửi sửa theo ngày, số lượng nhận thực tế, nhà cung cấp và bảo hành',
   },
   alerts: {
     title: 'Trung tâm cảnh báo lỗi tự động',
@@ -109,6 +116,7 @@ function MainApp() {
   const [folders, setFolders] = useState<EquipmentFolder[]>([]);
   const [dossiers, setDossiers] = useState<EquipmentDossier[]>([]);
   const [tasks, setTasks] = useState<MaintenanceTask[]>([]);
+  const [externalRepairs, setExternalRepairs] = useState<ExternalRepairRecord[]>([]);
   const [alerts, setAlerts] = useState<AlertRecord[]>([]);
   const [costs, setCosts] = useState<CostRecord[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -119,6 +127,7 @@ function MainApp() {
   const [eqCreateTrigger, setEqCreateTrigger] = useState(0);
   const [taskCreateTrigger, setTaskCreateTrigger] = useState(0);
   const [alertCreateTrigger, setAlertCreateTrigger] = useState(0);
+  const [repairCreateTrigger, setRepairCreateTrigger] = useState(0);
   const [preselectedEquipment, setPreselectedEquipment] = useState<Equipment | null>(null);
 
   const showToast = (text: string, kind: 'ok' | 'err' = 'ok') => {
@@ -164,6 +173,7 @@ function MainApp() {
         setFolders([]);
         setDossiers([]);
         setTasks([]);
+        setExternalRepairs([]);
         setAlerts([]);
         setCosts([]);
         setSettings(null);
@@ -207,6 +217,11 @@ function MainApp() {
     );
     const dossierQ = query(
       collection(db, 'equipmentDossiers'),
+      where('ownerId', '==', uid),
+      limit(300)
+    );
+    const repairQ = query(
+      collection(db, 'externalRepairs'),
       where('ownerId', '==', uid),
       limit(300)
     );
@@ -276,6 +291,21 @@ function MainApp() {
       }
     );
 
+    const unsubRepairs = onSnapshot(
+      repairQ,
+      (snap) => {
+        setExternalRepairs(
+          snap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<ExternalRepairRecord, 'id'>),
+          }))
+        );
+      },
+      (err) => {
+        console.warn('externalRepairs sync error:', err.message);
+      }
+    );
+
     const settingsRef = doc(db, 'appSettings', uid);
     const unsubSettings = onSnapshot(
       settingsRef,
@@ -302,6 +332,7 @@ function MainApp() {
       unsubCost();
       unsubFolders();
       unsubDossiers();
+      unsubRepairs();
       unsubSettings();
     };
   }, [authReady, uid, emailVerified]);
@@ -314,6 +345,13 @@ function MainApp() {
   const totalOpenAlerts = useMemo(
     () => countOpenAlerts(alerts, autoAlerts),
     [alerts, autoAlerts]
+  );
+  const activeRepairCount = useMemo(
+    () =>
+      externalRepairs.filter(
+        (r) => r.status === 'sent' || r.status === 'partial_received'
+      ).length,
+    [externalRepairs]
   );
 
   // --- CRUD Helpers ---
@@ -789,6 +827,137 @@ function MainApp() {
     }
   };
 
+  // --- External Repairs CRUD ---
+  const formatRepairError = (err: unknown): string => {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.toLowerCase().includes('permission')) {
+      return 'Chưa cấp quyền Firestore cho mục Sửa chữa bên ngoài. Vui lòng cập nhật lại firestore.rules trong Firebase Console.';
+    }
+    return msg || 'Không thể đồng bộ Firestore.';
+  };
+
+  const handleSaveExternalRepair = async (
+    data: Omit<ExternalRepairRecord, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>,
+    existingId?: string
+  ) => {
+    if (!uid) return;
+    const id = existingId || makeSafeDocId('rep');
+    const qtySent = cleanNum(data.quantitySent, 1, 10000);
+    const qtyReceived = cleanNum(data.quantityReceived, 0, 10000);
+    const payload = {
+      equipmentId: cleanStr(data.equipmentId, 128),
+      equipmentCode: cleanStr(data.equipmentCode, 64),
+      equipmentName: cleanStr(data.equipmentName, 160),
+      category: data.category,
+      location: cleanStr(data.location, 120),
+      sentDate: cleanStr(data.sentDate, 20) || todayISO(),
+      quantitySent: qtySent,
+      issueDescription: cleanStr(data.issueDescription, 1000),
+      vendor: cleanStr(data.vendor, 160),
+      vendorContact: cleanStr(data.vendorContact, 120),
+      expectedReturnDate: cleanStr(data.expectedReturnDate, 20),
+      receivedDate: cleanStr(data.receivedDate, 20),
+      quantityReceived: qtyReceived,
+      repairResult: cleanStr(data.repairResult, 1000),
+      repairCost: cleanNum(data.repairCost, 0, 100000000000),
+      warrantyMonths: cleanNum(data.warrantyMonths, 0, 120),
+      warrantyUntil: cleanStr(data.warrantyUntil, 20),
+      warrantyNotes: cleanStr(data.warrantyNotes, 500),
+      status: data.status,
+      updatedAt: serverTimestamp(),
+    };
+    try {
+      if (existingId) {
+        await updateDoc(doc(db, 'externalRepairs', id), payload);
+        showToast(`Đã cập nhật phiếu sửa chữa "${payload.equipmentName}".`);
+      } else {
+        await setDoc(doc(db, 'externalRepairs', id), {
+          ownerId: uid,
+          ...payload,
+          createdAt: serverTimestamp(),
+        });
+        showToast(`Đã ghi nhận gửi sửa "${payload.equipmentName}".`);
+      }
+    } catch (err) {
+      const msg = formatRepairError(err);
+      showToast(msg, 'err');
+      throw new Error(msg);
+    }
+  };
+
+  const handleReceiveExternalRepair = async (
+    record: ExternalRepairRecord,
+    payload: {
+      receivedDate: string;
+      quantityReceived: number;
+      repairResult: string;
+      repairCost: number;
+      warrantyMonths: number;
+      warrantyUntil: string;
+      warrantyNotes: string;
+      status: ExternalRepairStatus;
+      logCost: boolean;
+    }
+  ) => {
+    if (!uid) return;
+    const safeRecDate = cleanStr(payload.receivedDate, 20) || todayISO();
+    const safeCost = cleanNum(payload.repairCost, 0, 100000000000);
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'externalRepairs', record.id), {
+        receivedDate: safeRecDate,
+        quantityReceived: cleanNum(payload.quantityReceived, 0, 10000),
+        repairResult: cleanStr(payload.repairResult, 1000),
+        repairCost: safeCost,
+        warrantyMonths: cleanNum(payload.warrantyMonths, 0, 120),
+        warrantyUntil: cleanStr(payload.warrantyUntil, 20),
+        warrantyNotes: cleanStr(payload.warrantyNotes, 500),
+        status: payload.status,
+        updatedAt: serverTimestamp(),
+      });
+
+      if (payload.logCost && safeCost > 0) {
+        const costId = makeSafeDocId('cost');
+        batch.set(doc(db, 'costRecords', costId), {
+          ownerId: uid,
+          date: safeRecDate,
+          category: record.category,
+          costType: 'contractor',
+          equipmentId: cleanStr(record.equipmentId, 128),
+          equipmentCode: cleanStr(record.equipmentCode, 64),
+          taskId: '',
+          description: cleanStr(`Sửa chữa ngoài: ${record.equipmentName}`, 240),
+          vendor: cleanStr(record.vendor, 120),
+          invoiceRef: '',
+          amount: safeCost,
+          budgetAmount: 0,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      await batch.commit();
+      showToast(
+        payload.logCost && safeCost > 0
+          ? 'Đã cập nhật nhận hàng, bảo hành và ghi vào Sổ chi phí.'
+          : 'Đã cập nhật nhận hàng và thông tin bảo hành.'
+      );
+    } catch (err) {
+      const msg = formatRepairError(err);
+      showToast(msg, 'err');
+      throw new Error(msg);
+    }
+  };
+
+  const handleDeleteExternalRepair = async (record: ExternalRepairRecord) => {
+    try {
+      await deleteDoc(doc(db, 'externalRepairs', record.id));
+      showToast(`Đã xóa phiếu sửa chữa "${record.equipmentName}".`);
+    } catch (err) {
+      showToast(formatRepairError(err), 'err');
+    }
+  };
+
   const handleCreateAlert = async (
     data: Omit<AlertRecord, 'id' | 'ownerId' | 'createdAt' | 'updatedAt'>
   ) => {
@@ -1049,6 +1218,7 @@ function MainApp() {
         active={active}
         onSelect={setActive}
         alertCount={totalOpenAlerts}
+        activeRepairCount={activeRepairCount}
         resortName={settings?.resortName || 'Khu Nghỉ Dưỡng Biển'}
         user={user}
         onSignOut={() => signOut(auth)}
@@ -1129,6 +1299,7 @@ function MainApp() {
                   alerts={alerts}
                   autoAlerts={autoAlerts}
                   costs={costs}
+                  externalRepairs={externalRepairs}
                   settings={settings}
                   seeding={seeding}
                   onSeedDemo={handleSeedDemo}
@@ -1144,6 +1315,10 @@ function MainApp() {
                   onQuickAddAlert={() => {
                     setActive('alerts');
                     setAlertCreateTrigger((n) => n + 1);
+                  }}
+                  onQuickAddRepair={() => {
+                    setActive('repairs');
+                    setRepairCreateTrigger((n) => n + 1);
                   }}
                 />
               )}
@@ -1184,6 +1359,16 @@ function MainApp() {
                   preselectedEquipment={preselectedEquipment}
                   onClearPreselected={() => setPreselectedEquipment(null)}
                   externalCreateTrigger={taskCreateTrigger}
+                />
+              )}
+              {active === 'repairs' && (
+                <ExternalRepairsView
+                  equipment={equipment}
+                  repairs={externalRepairs}
+                  onSaveRepair={handleSaveExternalRepair}
+                  onReceiveRepair={handleReceiveExternalRepair}
+                  onDeleteRepair={handleDeleteExternalRepair}
+                  externalCreateTrigger={repairCreateTrigger}
                 />
               )}
               {active === 'alerts' && (
@@ -1253,6 +1438,7 @@ function MainApp() {
         folders={folders}
         dossiers={dossiers}
         tasks={tasks}
+        externalRepairs={externalRepairs}
         alerts={alerts}
         autoAlerts={autoAlerts}
         costs={costs}
@@ -1268,6 +1454,10 @@ function MainApp() {
         onQuickAddAlert={() => {
           setActive('alerts');
           setAlertCreateTrigger((n) => n + 1);
+        }}
+        onQuickAddRepair={() => {
+          setActive('repairs');
+          setRepairCreateTrigger((n) => n + 1);
         }}
         onExportExcel={() => exportFullReportExcel(equipment, tasks, alerts, costs)}
       />

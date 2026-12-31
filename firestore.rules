@@ -232,6 +232,47 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidExternalRepair(data) {
+      return data.keys().hasAll([
+          'ownerId', 'equipmentId', 'equipmentCode', 'equipmentName',
+          'category', 'location', 'sentDate', 'quantitySent',
+          'issueDescription', 'vendor', 'vendorContact', 'expectedReturnDate',
+          'receivedDate', 'quantityReceived', 'repairResult', 'repairCost',
+          'warrantyMonths', 'warrantyUntil', 'warrantyNotes', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'equipmentId', 'equipmentCode', 'equipmentName',
+          'category', 'location', 'sentDate', 'quantitySent',
+          'issueDescription', 'vendor', 'vendorContact', 'expectedReturnDate',
+          'receivedDate', 'quantityReceived', 'repairResult', 'repairCost',
+          'warrantyMonths', 'warrantyUntil', 'warrantyNotes', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidStr(data.equipmentId, 0, 128) &&
+        isValidStr(data.equipmentCode, 0, 64) &&
+        isValidStr(data.equipmentName, 1, 160) &&
+        isValidCategory(data.category) &&
+        isValidStr(data.location, 0, 120) &&
+        isValidStr(data.sentDate, 8, 20) &&
+        (data.quantitySent is number && data.quantitySent >= 1 && data.quantitySent <= 10000) &&
+        isValidStr(data.issueDescription, 1, 1000) &&
+        isValidStr(data.vendor, 1, 160) &&
+        isValidStr(data.vendorContact, 0, 120) &&
+        isValidStr(data.expectedReturnDate, 0, 20) &&
+        isValidStr(data.receivedDate, 0, 20) &&
+        (data.quantityReceived is number && data.quantityReceived >= 0 && data.quantityReceived <= 10000) &&
+        isValidStr(data.repairResult, 0, 1000) &&
+        (data.repairCost is number && data.repairCost >= 0 && data.repairCost <= 100000000000) &&
+        (data.warrantyMonths is number && data.warrantyMonths >= 0 && data.warrantyMonths <= 120) &&
+        isValidStr(data.warrantyUntil, 0, 20) &&
+        isValidStr(data.warrantyNotes, 0, 500) &&
+        (data.status in ['sent', 'partial_received', 'completed', 'cancelled']) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // 3. Admins directory (read-only for self, never client-writable)
     match /admins/{userId} {
       allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
@@ -434,6 +475,37 @@ service cloud.firestore {
           )
         );
       allow delete: if isVerifiedUser() && isValidId(dossierId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // 11. External Equipment Repairs & Post-repair Warranty Tracking
+    match /externalRepairs/{repairId} {
+      allow get: if isVerifiedUser() && isValidId(repairId) && (isOwner(existing().ownerId) || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(repairId) &&
+        isValidExternalRepair(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(repairId) &&
+        isValidExternalRepair(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'equipmentId', 'equipmentCode', 'equipmentName', 'category',
+              'location', 'sentDate', 'quantitySent', 'issueDescription',
+              'vendor', 'vendorContact', 'expectedReturnDate', 'receivedDate',
+              'quantityReceived', 'repairResult', 'repairCost',
+              'warrantyMonths', 'warrantyUntil', 'warrantyNotes', 'status',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(repairId) && (isOwner(existing().ownerId) || isAdmin());
     }
   }
 }

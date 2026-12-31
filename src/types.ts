@@ -15,12 +15,14 @@ export type TaskStatus = 'pending' | 'in_progress' | 'completed';
 export type AlertSeverity = 'info' | 'warning' | 'critical';
 export type AlertStatus = 'open' | 'acknowledged' | 'resolved';
 export type CostType = 'labor' | 'parts' | 'contractor' | 'consumables';
+export type ExternalRepairStatus = 'sent' | 'partial_received' | 'completed' | 'cancelled';
 
 export type NavSection =
   | 'dashboard'
   | 'equipment'
   | 'library'
   | 'schedule'
+  | 'repairs'
   | 'alerts'
   | 'costs'
   | 'excel'
@@ -163,6 +165,32 @@ export const FOLDER_COLORS = [
   { value: '#475569', label: 'Xám đá' },
 ] as const;
 
+export interface ExternalRepairRecord {
+  id: string;
+  ownerId: string;
+  equipmentId: string;
+  equipmentCode: string;
+  equipmentName: string;
+  category: EquipmentCategory;
+  location: string;
+  sentDate: string;
+  quantitySent: number;
+  issueDescription: string;
+  vendor: string;
+  vendorContact: string;
+  expectedReturnDate: string;
+  receivedDate: string;
+  quantityReceived: number;
+  repairResult: string;
+  repairCost: number;
+  warrantyMonths: number;
+  warrantyUntil: string;
+  warrantyNotes: string;
+  status: ExternalRepairStatus;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface AutoAlertItem {
   id: string;
   source: 'overdue_task' | 'upcoming_task' | 'equipment_fault' | 'overdue_equipment' | 'cost_overrun';
@@ -267,4 +295,11 @@ export const COST_TYPE_LABELS: Record<CostType, string> = {
   parts: 'Vật tư / Phụ tùng',
   contractor: 'Nhà thầu ngoài',
   consumables: 'Vật liệu tiêu hao',
+};
+
+export const EXTERNAL_REPAIR_STATUS_LABELS: Record<ExternalRepairStatus, string> = {
+  sent: 'Đang gửi sửa',
+  partial_received: 'Nhận một phần',
+  completed: 'Đã nhận đủ',
+  cancelled: 'Đã hủy',
 };

@@ -11,15 +11,18 @@ import type {
   AlertStatus,
   EquipmentPriority,
   EquipmentStatus,
+  ExternalRepairStatus,
   TaskStatus,
 } from '../types';
 import {
   ALERT_SEVERITY_LABELS,
   ALERT_STATUS_LABELS,
+  EXTERNAL_REPAIR_STATUS_LABELS,
   PRIORITY_LABELS,
   STATUS_LABELS,
   TASK_STATUS_LABELS,
 } from '../types';
+import { daysUntil, formatDateVN } from '../utils/format';
 
 export function EquipmentStatusText({ status }: { status: EquipmentStatus }) {
   const styles: Record<
@@ -174,6 +177,82 @@ export function AlertStatusText({ status }: { status: AlertStatus }) {
       className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap ${styles[status]}`}
     >
       {ALERT_STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+export function getExternalRepairVisual(status: ExternalRepairStatus) {
+  const map: Record<
+    ExternalRepairStatus,
+    { label: string; badge: string; card: string; dot: string }
+  > = {
+    sent: {
+      label: EXTERNAL_REPAIR_STATUS_LABELS.sent,
+      badge: 'bg-[#FF9500]/14 text-amber-900 border-[#FF9500]/28',
+      card: 'bg-gradient-to-br from-[#FFF8EB] via-white to-white border-[#FF9500]/24',
+      dot: 'bg-[#FF9500]',
+    },
+    partial_received: {
+      label: EXTERNAL_REPAIR_STATUS_LABELS.partial_received,
+      badge: 'bg-[#5856D6]/12 text-[#4338CA] border-[#5856D6]/25',
+      card: 'bg-gradient-to-br from-[#EEF2FF] via-white to-white border-[#5856D6]/24',
+      dot: 'bg-[#5856D6]',
+    },
+    completed: {
+      label: EXTERNAL_REPAIR_STATUS_LABELS.completed,
+      badge: 'bg-emerald-500/12 text-emerald-800 border-emerald-500/25',
+      card: 'bg-gradient-to-br from-[#ECFDF5] via-white to-white border-emerald-500/22',
+      dot: 'bg-[#22C55E]',
+    },
+    cancelled: {
+      label: EXTERNAL_REPAIR_STATUS_LABELS.cancelled,
+      badge: 'bg-slate-500/10 text-slate-600 border-slate-500/20',
+      card: 'bg-slate-50/80 border-slate-200/80',
+      dot: 'bg-slate-400',
+    },
+  };
+  return map[status];
+}
+
+export function ExternalRepairStatusText({ status }: { status: ExternalRepairStatus }) {
+  const v = getExternalRepairVisual(status);
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap ${v.badge}`}
+    >
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${v.dot}`} aria-hidden="true" />
+      <span>{v.label}</span>
+    </span>
+  );
+}
+
+export function WarrantyStatusBadge({ warrantyUntil }: { warrantyUntil?: string }) {
+  if (!warrantyUntil) {
+    return (
+      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-slate-200 bg-slate-100/80 text-[11px] font-medium text-slate-500 whitespace-nowrap">
+        Không BH
+      </span>
+    );
+  }
+  const diff = daysUntil(warrantyUntil);
+  if (diff === null) return null;
+  if (diff < 0) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-slate-300/80 bg-slate-100 text-[11px] font-semibold text-slate-600 whitespace-nowrap tabular-nums">
+        Hết BH ({formatDateVN(warrantyUntil)})
+      </span>
+    );
+  }
+  if (diff <= 15) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-[#FF9500]/30 bg-[#FF9500]/14 text-[11px] font-semibold text-amber-900 whitespace-nowrap tabular-nums">
+        Sắp hết BH · {diff === 0 ? 'Hôm nay' : `còn ${diff} ngày`}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-emerald-500/25 bg-emerald-500/12 text-[11px] font-semibold text-emerald-800 whitespace-nowrap tabular-nums">
+      Còn BH {diff} ngày
     </span>
   );
 }

@@ -499,6 +499,61 @@
         }
       },
       "required": ["ownerId", "name", "category", "photos", "createdAt", "updatedAt"]
+    },
+    "ExternalRepairRecord": {
+      "title": "ExternalRepairRecord",
+      "description": "Equipment sent to an external vendor for repair with receipt quantity, dates, cost, and post-repair warranty tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "equipmentId": { "type": "string", "maxLength": 128 },
+        "equipmentCode": { "type": "string", "maxLength": 64 },
+        "equipmentName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": {
+          "type": "string",
+          "enum": ["HVAC", "Electrical", "Plumbing", "Pool", "PowerFire", "KitchenLaundry", "Structural", "Other"]
+        },
+        "location": { "type": "string", "maxLength": 120 },
+        "sentDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "quantitySent": { "type": "number" },
+        "issueDescription": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "vendor": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "vendorContact": { "type": "string", "maxLength": 120 },
+        "expectedReturnDate": { "type": "string", "maxLength": 20 },
+        "receivedDate": { "type": "string", "maxLength": 20 },
+        "quantityReceived": { "type": "number" },
+        "repairResult": { "type": "string", "maxLength": 1000 },
+        "repairCost": { "type": "number" },
+        "warrantyMonths": { "type": "number" },
+        "warrantyUntil": { "type": "string", "maxLength": 20 },
+        "warrantyNotes": { "type": "string", "maxLength": 500 },
+        "status": {
+          "type": "string",
+          "enum": ["sent", "partial_received", "completed", "cancelled"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "equipmentName",
+        "category",
+        "sentDate",
+        "quantitySent",
+        "issueDescription",
+        "vendor",
+        "quantityReceived",
+        "repairCost",
+        "warrantyMonths",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -529,6 +584,10 @@
     "/equipmentDossiers/{dossierId}": {
       "schema": { "$ref": "#/entities/EquipmentDossier" },
       "description": "Detailed equipment profiles with technical specifications and attached photos."
+    },
+    "/externalRepairs/{repairId}": {
+      "schema": { "$ref": "#/entities/ExternalRepairRecord" },
+      "description": "External vendor equipment repair slips with actual return tracking and warranty monitoring."
     }
   }
 }

@@ -7,6 +7,7 @@ import {
   Database,
   FileSpreadsheet,
   Plus,
+  Truck,
   Wallet,
   Wrench,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ import type {
   AutoAlertItem,
   CostRecord,
   Equipment,
+  ExternalRepairRecord,
   MaintenanceTask,
   NavSection,
 } from '../types';
@@ -45,6 +47,7 @@ interface DashboardViewProps {
   alerts: AlertRecord[];
   autoAlerts: AutoAlertItem[];
   costs: CostRecord[];
+  externalRepairs?: ExternalRepairRecord[];
   settings: AppSettings | null;
   seeding: boolean;
   onSeedDemo: () => void;
@@ -52,6 +55,7 @@ interface DashboardViewProps {
   onQuickAddEquipment: () => void;
   onQuickAddTask: () => void;
   onQuickAddAlert: () => void;
+  onQuickAddRepair?: () => void;
 }
 
 export function DashboardView({
@@ -60,6 +64,7 @@ export function DashboardView({
   alerts,
   autoAlerts,
   costs,
+  externalRepairs = [],
   settings,
   seeding,
   onSeedDemo,
@@ -67,6 +72,7 @@ export function DashboardView({
   onQuickAddEquipment,
   onQuickAddTask,
   onQuickAddAlert,
+  onQuickAddRepair,
 }: DashboardViewProps) {
   const monthKey = currentMonthISO();
 
@@ -96,8 +102,11 @@ export function DashboardView({
       totalAllCost,
       monthlyBudget,
       budgetPct,
+      activeRepairs: externalRepairs.filter(
+        (r) => r.status === 'sent' || r.status === 'partial_received'
+      ).length,
     };
-  }, [equipment, tasks, alerts, autoAlerts, costs, settings, monthKey]);
+  }, [equipment, tasks, alerts, autoAlerts, costs, externalRepairs, settings, monthKey]);
 
   const categoryChartData = useMemo(() => {
     const byCat = new Map<string, { name: string; budget: number; actual: number }>();
@@ -323,6 +332,19 @@ export function DashboardView({
         >
           <AlertTriangle className="w-4 h-4 text-[#FF3B30]" />
           Báo sự cố thiết bị
+        </button>
+        <button
+          type="button"
+          onClick={() => (onQuickAddRepair ? onQuickAddRepair() : onNavigate('repairs'))}
+          className="inline-flex items-center gap-2 px-4 min-h-[42px] text-xs font-semibold text-[#BE185D] bg-white/95 hover:bg-white border border-pink-200/75 rounded-full shadow-[0_4px_12px_-4px_rgba(236,72,153,0.12)] transition-all whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.97]"
+        >
+          <Truck className="w-4 h-4 text-[#EC4899]" />
+          Gửi sửa ngoài
+          {stats.activeRepairs > 0 && (
+            <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-[#EC4899] text-white rounded-full tabular-nums">
+              {stats.activeRepairs}
+            </span>
+          )}
         </button>
         <button
           type="button"

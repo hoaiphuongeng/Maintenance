@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Plus,
   Search,
+  Truck,
   Wallet,
   Wrench,
   X,
@@ -22,6 +23,7 @@ import type {
   Equipment,
   EquipmentDossier,
   EquipmentFolder,
+  ExternalRepairRecord,
   MaintenanceTask,
   NavSection,
 } from '../types';
@@ -30,6 +32,7 @@ import {
   ALERT_STATUS_LABELS,
   CATEGORY_LABELS,
   COST_TYPE_LABELS,
+  EXTERNAL_REPAIR_STATUS_LABELS,
   STATUS_LABELS,
   TASK_STATUS_LABELS,
   TASK_TYPE_LABELS,
@@ -44,11 +47,13 @@ import {
 import {
   AlertStatusText,
   EquipmentStatusText,
+  ExternalRepairStatusText,
   SeverityText,
   TaskStatusText,
+  WarrantyStatusBadge,
 } from './StatusText';
 
-type SearchTab = 'all' | 'equipment' | 'library' | 'schedule' | 'alerts' | 'costs';
+type SearchTab = 'all' | 'equipment' | 'library' | 'schedule' | 'repairs' | 'alerts' | 'costs';
 
 interface QuickSearchResult {
   id: string;
@@ -68,6 +73,7 @@ interface QuickSearchModalProps {
   folders: EquipmentFolder[];
   dossiers: EquipmentDossier[];
   tasks: MaintenanceTask[];
+  externalRepairs?: ExternalRepairRecord[];
   alerts: AlertRecord[];
   autoAlerts: AutoAlertItem[];
   costs: CostRecord[];
@@ -75,6 +81,7 @@ interface QuickSearchModalProps {
   onQuickAddEquipment: () => void;
   onQuickAddTask: () => void;
   onQuickAddAlert: () => void;
+  onQuickAddRepair?: () => void;
   onExportExcel: () => void;
 }
 
@@ -83,6 +90,7 @@ const TAB_LABELS: { key: SearchTab; label: string }[] = [
   { key: 'equipment', label: 'Thiết bị' },
   { key: 'library', label: 'Hồ sơ & Ảnh' },
   { key: 'schedule', label: 'Lịch bảo dưỡng' },
+  { key: 'repairs', label: 'Sửa ngoài' },
   { key: 'alerts', label: 'Cảnh báo' },
   { key: 'costs', label: 'Chi phí' },
 ];
@@ -94,6 +102,7 @@ export function QuickSearchModal({
   folders,
   dossiers,
   tasks,
+  externalRepairs = [],
   alerts,
   autoAlerts,
   costs,
@@ -101,6 +110,7 @@ export function QuickSearchModal({
   onQuickAddEquipment,
   onQuickAddTask,
   onQuickAddAlert,
+  onQuickAddRepair,
   onExportExcel,
 }: QuickSearchModalProps) {
   const [query, setQuery] = useState('');
@@ -137,6 +147,7 @@ export function QuickSearchModal({
         equipment: [] as QuickSearchResult[],
         library: [] as QuickSearchResult[],
         schedule: [] as QuickSearchResult[],
+        repairs: [] as QuickSearchResult[],
         alerts: [] as QuickSearchResult[],
         costs: [] as QuickSearchResult[],
       };
@@ -330,26 +341,65 @@ export function QuickSearchModal({
         icon: <Wallet className="w-4 h-4 text-emerald-600" />,
       }));
 
+    const repairRes: QuickSearchResult[] = externalRepairs
+      .filter((r) =>
+        matchesSearch(
+          trimmed,
+          r.equipmentCode,
+          r.equipmentName,
+          r.issueDescription,
+          r.vendor,
+          r.vendorContact,
+          r.location,
+          r.repairResult,
+          r.warrantyNotes,
+          CATEGORY_LABELS[r.category],
+          EXTERNAL_REPAIR_STATUS_LABELS[r.status],
+          r.sentDate,
+          formatDateVN(r.sentDate)
+        )
+      )
+      .sort((a, b) => b.sentDate.localeCompare(a.sentDate))
+      .slice(0, 10)
+      .map((r) => ({
+        id: `rep-${r.id}`,
+        group: 'repairs',
+        section: 'repairs',
+        title: r.equipmentName,
+        subtitle: `${r.vendor} · Gửi ${r.quantitySent} / Nhận ${r.quantityReceived} · ${r.issueDescription}`,
+        meta: formatDateVN(r.sentDate),
+        badge: (
+          <div className="flex flex-wrap items-center gap-1">
+            <ExternalRepairStatusText status={r.status} />
+            <WarrantyStatusBadge warrantyUntil={r.warrantyUntil} />
+          </div>
+        ),
+        icon: <Truck className="w-4 h-4 text-[#EC4899]" />,
+      }));
+
     return {
       equipment: eqRes,
       library: [...folderRes, ...dosRes],
       schedule: taskRes,
+      repairs: repairRes,
       alerts: [...manualAlertRes, ...autoAlertRes],
       costs: costRes,
     };
-  }, [query, equipment, folders, dossiers, tasks, alerts, autoAlerts, costs, folderNameById]);
+  }, [query, equipment, folders, dossiers, tasks, externalRepairs, alerts, autoAlerts, costs, folderNameById]);
 
   const counts = useMemo(() => {
     const equipmentCount = allMatches.equipment.length;
     const libraryCount = allMatches.library.length;
     const scheduleCount = allMatches.schedule.length;
+    const repairsCount = allMatches.repairs.length;
     const alertsCount = allMatches.alerts.length;
     const costsCount = allMatches.costs.length;
     return {
-      all: equipmentCount + libraryCount + scheduleCount + alertsCount + costsCount,
+      all: equipmentCount + libraryCount + scheduleCount + repairsCount + alertsCount + costsCount,
       equipment: equipmentCount,
       library: libraryCount,
       schedule: scheduleCount,
+      repairs: repairsCount,
       alerts: alertsCount,
       costs: costsCount,
     };
@@ -361,6 +411,7 @@ export function QuickSearchModal({
         ...allMatches.equipment,
         ...allMatches.library,
         ...allMatches.schedule,
+        ...allMatches.repairs,
         ...allMatches.alerts,
         ...allMatches.costs,
       ];
@@ -399,6 +450,13 @@ export function QuickSearchModal({
         run: () => onNavigate('schedule'),
       },
       {
+        id: 'nav-repairs',
+        label: 'Sửa chữa bên ngoài',
+        meta: `${externalRepairs.length} phiếu`,
+        icon: <Truck className="w-4 h-4 text-[#EC4899]" />,
+        run: () => onNavigate('repairs'),
+      },
+      {
         id: 'nav-alerts',
         label: 'Cảnh báo lỗi & đến hạn',
         meta: `${alerts.filter((a) => a.status !== 'resolved').length} sự cố mở`,
@@ -413,7 +471,7 @@ export function QuickSearchModal({
         run: () => onNavigate('costs'),
       },
     ],
-    [equipment.length, folders.length, dossiers.length, tasks.length, alerts, costs.length, onNavigate]
+    [equipment.length, folders.length, dossiers.length, tasks.length, externalRepairs.length, alerts, costs.length, onNavigate]
   );
 
   const quickActions = useMemo(
@@ -431,6 +489,12 @@ export function QuickSearchModal({
         run: onQuickAddTask,
       },
       {
+        id: 'act-add-repair',
+        label: 'Ghi nhận gửi sửa ngoài',
+        icon: <Truck className="w-4 h-4 text-[#EC4899]" />,
+        run: () => (onQuickAddRepair ? onQuickAddRepair() : onNavigate('repairs')),
+      },
+      {
         id: 'act-add-alert',
         label: 'Báo sự cố thiết bị',
         icon: <AlertTriangle className="w-4 h-4 text-red-600" />,
@@ -443,7 +507,7 @@ export function QuickSearchModal({
         run: onExportExcel,
       },
     ],
-    [onQuickAddEquipment, onQuickAddTask, onQuickAddAlert, onExportExcel]
+    [onQuickAddEquipment, onQuickAddTask, onQuickAddRepair, onNavigate, onQuickAddAlert, onExportExcel]
   );
 
   const hasQuery = query.trim().length > 0;
@@ -578,6 +642,7 @@ export function QuickSearchModal({
                     const tints = [
                       'bg-[#0D9488]/[0.08] border-[#0D9488]/20 hover:bg-[#0D9488]/[0.14]',
                       'bg-[#0284C7]/[0.08] border-[#0284C7]/20 hover:bg-[#0284C7]/[0.14]',
+                      'bg-[#EC4899]/[0.08] border-[#EC4899]/20 hover:bg-[#EC4899]/[0.14]',
                       'bg-[#FF3B30]/[0.08] border-[#FF3B30]/20 hover:bg-[#FF3B30]/[0.14]',
                       'bg-[#22C55E]/[0.08] border-[#22C55E]/20 hover:bg-[#22C55E]/[0.14]',
                     ];

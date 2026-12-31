@@ -6,6 +6,7 @@ import {
   FolderOpen,
   LayoutDashboard,
   LogOut,
+  Truck,
   Wallet,
   Wrench,
   X,
@@ -18,6 +19,7 @@ interface SidebarProps {
   active: NavSection;
   onSelect: (section: NavSection) => void;
   alertCount: number;
+  activeRepairCount?: number;
   resortName: string;
   user: User;
   onSignOut: () => void;
@@ -66,6 +68,14 @@ const NAV_ITEMS: {
     activeBg: 'bg-sky-50/90',
   },
   {
+    id: 'repairs',
+    label: 'Sửa chữa ngoài',
+    Icon: Truck,
+    iconBg: 'bg-gradient-to-br from-[#EC4899] to-[#FB7185]',
+    activeText: 'text-[#BE185D]',
+    activeBg: 'bg-pink-50/90',
+  },
+  {
     id: 'alerts',
     label: 'Cảnh báo lỗi',
     Icon: AlertTriangle,
@@ -103,6 +113,7 @@ export function Sidebar({
   active,
   onSelect,
   alertCount,
+  activeRepairCount = 0,
   resortName,
   user,
   onSignOut,
@@ -170,6 +181,11 @@ export function Sidebar({
               {id === 'alerts' && alertCount > 0 && (
                 <span className="min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center text-[11px] font-mono font-bold text-white bg-[#FF3B30] rounded-full tabular-nums shrink-0 shadow-[0_2px_6px_rgba(255,59,48,0.35)]">
                   {alertCount > 99 ? '99+' : alertCount}
+                </span>
+              )}
+              {id === 'repairs' && activeRepairCount > 0 && (
+                <span className="min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center text-[11px] font-mono font-bold text-white bg-[#EC4899] rounded-full tabular-nums shrink-0 shadow-[0_2px_6px_rgba(236,72,153,0.35)]">
+                  {activeRepairCount > 99 ? '99+' : activeRepairCount}
                 </span>
               )}
             </button>
